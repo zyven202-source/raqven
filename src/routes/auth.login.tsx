@@ -8,8 +8,15 @@ import { useSession } from "@/hooks/useSession";
 import { useStorageAvailable } from "@/hooks/useStorageAvailable";
 import { pageMeta } from "@/lib/seo";
 import { STORAGE_BLOCKED_MESSAGE } from "@/lib/storage";
-import { signInWithEmail } from "@/services/auth.service";
-import { AuthHeading, AuthSwitchLink, SubmitButton } from "./-auth-parts";
+import { describeAuthFailure, signInWithEmail, signInWithGoogle } from "@/services/auth.service";
+import {
+  AuthDivider,
+  AuthHeading,
+  AuthLegalLinks,
+  AuthSwitchLink,
+  GoogleSignInButton,
+  SubmitButton,
+} from "./-auth-parts";
 
 export const Route = createFileRoute("/auth/login")({
   validateSearch: (search: Record<string, unknown>): { redirect?: string | undefined } => ({
@@ -39,6 +46,9 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [busy, setBusy] = useState(false);
+  // Kept away from `errors` so a Google failure never looks like a bad password.
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
   // A signed-in user has no business on this page. A marketplace checkout can
   // send them here with the page to return to; only an internal path is accepted.
@@ -78,11 +88,48 @@ function LoginPage() {
     }
   }
 
+  /**
+   * Google goes through the project's own Supabase Auth: the browser is sent to
+   * Google, Google returns to Supabase, and Supabase returns to /auth/callback
+   * with a session for the same user pool email/password uses. The return path
+   * is carried in `next` so a marketplace checkout still lands where it was
+   * going.
+   */
+  async function handleGoogle() {
+    setGoogleError(null);
+    setErrors((current) => ({ ...current, form: undefined }));
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogle(redirect);
+      // The browser is leaving for Google; the busy state stays on so the
+      // button cannot be pressed twice while the redirect is in flight.
+    } catch (error) {
+      setGoogleBusy(false);
+      const message = describeAuthFailure(error);
+      setGoogleError(message);
+      toast.error(message, { duration: 8000 });
+    }
+  }
+
   return (
     <>
       <AuthHeading title="Sign in" subtitle="Open your shop's till, stock and numbers." />
 
-      <form onSubmit={handleSubmit} className="mt-7 space-y-4" noValidate>
+      <div className="mt-7">
+        <GoogleSignInButton busy={googleBusy} disabled={busy} onClick={() => void handleGoogle()} />
+        {googleError ? (
+          <p
+            role="alert"
+            className="mt-3 rounded-lg border border-negative/30 bg-negative-soft/60 px-3.5 py-2.5 text-sm text-negative"
+          >
+            {googleError}
+          </p>
+        ) : null}
+      </div>
+
+      <AuthDivider />
+
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <Field label="Email" error={errors["email"]} htmlFor="login-email">
           <Input
             id="login-email"
@@ -130,6 +177,11 @@ function LoginPage() {
 
         <SubmitButton busy={busy} label="Sign in" busyLabel="Signing in…" />
 
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">
+          Your Google account signs you in to the same SAVO account as your email — a shop you own
+          or work in stays exactly as it is.
+        </p>
+
         {storageAvailable === false ? (
           <p className="text-center text-xs text-caution">
             Signing in will not be remembered in this browser.
@@ -138,6 +190,7 @@ function LoginPage() {
       </form>
 
       <AuthSwitchLink leading="New to SAVO?" to="/auth/signup" linkLabel="Create an account" />
+      <AuthLegalLinks />
     </>
   );
 }

@@ -7,8 +7,21 @@ import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/useSession";
 import { useRecordConsent } from "@/hooks/usePrivacy";
 import { pageMeta } from "@/lib/seo";
-import { signUpWithEmail } from "@/services/auth.service";
-import { AuthHeading, AuthSwitchLink, SubmitButton } from "./-auth-parts";
+import {
+  clearGoogleSignupConsent,
+  describeAuthFailure,
+  markGoogleSignupConsent,
+  signInWithGoogle,
+  signUpWithEmail,
+} from "@/services/auth.service";
+import {
+  AuthDivider,
+  AuthHeading,
+  AuthLegalLinks,
+  AuthSwitchLink,
+  GoogleSignInButton,
+  SubmitButton,
+} from "./-auth-parts";
 
 export const Route = createFileRoute("/auth/signup")({
   head: () =>
@@ -37,6 +50,8 @@ function SignupPage() {
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   /**
    * Required, and starts unticked.
    *
@@ -111,6 +126,37 @@ function SignupPage() {
       const message = error instanceof Error ? error.message : "Could not create the account.";
       setErrors({ form: message });
       toast.error(message);
+    }
+  }
+
+  /**
+   * Google sign-up uses the same consent rule as the form: the box has to be
+   * genuinely ticked first, and the tick is remembered in sessionStorage so the
+   * callback can write the consent rows once the account exists. Nothing Google
+   * returns is treated as consent.
+   */
+  async function handleGoogle() {
+    setGoogleError(null);
+    if (!accepted) {
+      setErrors((current) => ({
+        ...current,
+        accepted: "Tick the box above to accept the terms before continuing with Google.",
+      }));
+      return;
+    }
+
+    setGoogleBusy(true);
+    markGoogleSignupConsent();
+    try {
+      await signInWithGoogle();
+    } catch (error) {
+      // The attempt never left for Google, so the pending consent marker must
+      // not survive into some later sign-in.
+      clearGoogleSignupConsent();
+      setGoogleBusy(false);
+      const message = describeAuthFailure(error);
+      setGoogleError(message);
+      toast.error(message, { duration: 8000 });
     }
   }
 
@@ -262,7 +308,24 @@ function SignupPage() {
         <SubmitButton busy={busy} label="Create account" busyLabel="Creating…" />
       </form>
 
+      <AuthDivider label="or sign up with Google" />
+
+      <GoogleSignInButton busy={googleBusy} disabled={busy} onClick={() => void handleGoogle()} />
+      {googleError ? (
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-negative/30 bg-negative-soft/60 px-3.5 py-2.5 text-sm text-negative"
+        >
+          {googleError}
+        </p>
+      ) : null}
+      <p className="mt-3 text-center text-xs leading-relaxed text-muted-foreground">
+        Google gives SAVO your name and email address only. You still choose your shop on the next
+        screen — nobody becomes an owner or an employee by signing up.
+      </p>
+
       <AuthSwitchLink leading="Already have an account?" to="/auth/login" linkLabel="Sign in" />
+      <AuthLegalLinks />
     </>
   );
 }

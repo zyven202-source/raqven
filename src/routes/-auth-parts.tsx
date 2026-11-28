@@ -4,6 +4,7 @@ import { Loader2, Lock, Receipt, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { useStorageAvailable } from "@/hooks/useStorageAvailable";
+import { cn } from "@/lib/utils";
 
 /**
  * The frame every auth screen shares.
@@ -22,9 +23,12 @@ import { useStorageAvailable } from "@/hooks/useStorageAvailable";
  * still reads as one scene. The page scrolls naturally when the keyboard opens;
  * nothing is pinned to the viewport bottom where a keyboard would cover it.
  *
- * **What it does not do.** No social-login buttons (there are none), no slogans
- * inside the form, no invented security badge. The three footnotes on the left
- * describe things the code actually does.
+ * **What it does not do.** No slogans inside the form, no invented security
+ * badge, no row of providers nobody can use. The only social option is Google,
+ * because it is the one the project's Supabase Auth actually has enabled once
+ * the owner adds the OAuth client — and the button says what it does.
+ *
+ * The footnotes on the left describe things the code actually does.
  */
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   const storageAvailable = useStorageAvailable();
@@ -144,6 +148,115 @@ export function SubmitButton({
       {busy ? <Loader2 className="size-4 animate-spin" /> : null}
       {busy ? busyLabel : label}
     </Button>
+  );
+}
+
+/**
+ * The Google mark, at the size and contrast Google's button guidelines ask for.
+ * Drawn inline so the button carries no third-party request and no icon-font
+ * dependency — a sign-in screen should not need another origin to paint.
+ */
+function GoogleMark() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-[18px] shrink-0" aria-hidden focusable="false">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  );
+}
+
+/**
+ * "Continue with Google". A real button, not a link, so the disabled and busy
+ * states are visible and a double tap during the redirect cannot start two
+ * authorizations.
+ */
+export function GoogleSignInButton({
+  busy,
+  disabled,
+  onClick,
+  label = "Continue with Google",
+}: {
+  busy: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  label?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      className="h-12 w-full gap-2.5 text-[0.9375rem] font-medium"
+      onClick={onClick}
+      disabled={busy || disabled}
+      aria-busy={busy || undefined}
+    >
+      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <GoogleMark />}
+      {busy ? "Opening Google…" : label}
+    </Button>
+  );
+}
+
+/** The "or" rule between the Google button and the email form. */
+export function AuthDivider({ label = "or use your email" }: { label?: string }) {
+  return (
+    <div className="my-6 flex items-center gap-3">
+      <span aria-hidden className="h-px flex-1 bg-border" />
+      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </span>
+      <span aria-hidden className="h-px flex-1 bg-border" />
+    </div>
+  );
+}
+
+/**
+ * The two policies every auth screen must make reachable.
+ *
+ * They are the same pages SAVO registers with Google as its privacy-policy and
+ * terms URLs, and the same ones the sign-up checkbox links to — a person can
+ * read what they are agreeing to before they have an account, which is the only
+ * point at which the agreement is still optional.
+ */
+export function AuthLegalLinks({ className }: { className?: string }) {
+  return (
+    <p
+      className={cn(
+        "mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-muted-foreground",
+        className,
+      )}
+    >
+      <Link
+        to="/legal/privacy"
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-4 hover:text-ink"
+      >
+        Privacy policy
+      </Link>
+      <span aria-hidden>·</span>
+      <Link
+        to="/legal/terms"
+        target="_blank"
+        rel="noreferrer"
+        className="underline underline-offset-4 hover:text-ink"
+      >
+        Terms of service
+      </Link>
+    </p>
   );
 }
 
