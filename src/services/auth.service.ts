@@ -1,4 +1,4 @@
-import type { Session } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 
 import { supabase } from "@/integrations/supabase/client";
 import { trackEvent } from "@/lib/analytics-tracker";
@@ -96,101 +96,83 @@ export async function signOut() {
 // ------------------------------------------------------------- Google sign-in
 
 /**
- * Where Google sends the browser back to.
+ * Signs in with the ID token Google Identity Services just returned.
  *
- * Always this origin — never a value from the URL or a query string — and only
- * an internal path is carried through `next`, so the redirect cannot be turned
- * into an open redirect. The route exists at `/auth/callback` and this exact
- * origin+path has to be in the Supabase redirect allow list (see
- * `docs/google-signin-setup.md`).
+ * This is the same Supabase user pool email/password uses. Supabase validates
+ * the token itself — signature, issuer, expiry, audience (it must be the SAVO Web
+ * client ID configured on the provider) and the nonce — and issues a normal
+ * session. There is no second auth system, and the Google credential is used
+ * once and never written to browser storage.
+ *
+ * The `nonce` must be the **raw** value; Google was given its SHA-256 hex hash.
+ * The project's "Skip nonce check" setting stays off, so a missing or mismatched
+ * nonce fails here instead of being waved through.
  */
-export function googleCallbackUrl(next?: string | null): string {
-  const base = `${window.location.origin}/auth/callback`;
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : null;
-  return safeNext ? `${base}?next=${encodeURIComponent(safeNext)}` : base;
-}
-
-/**
- * Starts the Google OAuth flow through the project's own Supabase Auth.
- *
- * This is the same Supabase user pool as email/password: no second auth system,
- * no client secret in the browser. The Google provider must be enabled in the
- * Supabase dashboard first; until it is, Supabase answers with
- * "provider is not enabled", which `describeAuthFailure` turns into a sentence
- * a shopkeeper can act on.
- *
- * The promise resolves when the browser is being sent to Google. It never
- * returns a session — the session arrives at `/auth/callback`.
- */
-export async function signInWithGoogle(next?: string | null): Promise<void> {
-  const { data, error } = await supabase.auth.signInWithOAuth({
+export async function signInWithGoogleIdToken(params: {
+  token: string;
+  nonce: string;
+  intent?: "signin" | "signup";
+}): Promise<{ hasSession: boolean; user: User | null }> {
+  const { data, error } = await supabase.auth.signInWithIdToken({
     provider: "google",
-    options: {
-      redirectTo: googleCallbackUrl(next),
-      // The navigation is done below, after one check, instead of by the SDK.
-      skipBrowserRedirect: true,
-      // Ask Google for an account choice rather than silently reusing whichever
-      // Google session this browser already has. On a shared shop phone that is
-      // the difference between signing in and signing in as someone else.
-      queryParams: { prompt: "select_account" },
-    },
+    token: params.token,
+    nonce: params.nonce,
   });
   if (error) throw error;
 
-  if (!data.url) throw new Error("Google sign-in could not be started. Please try again.");
+  trackEvent(
+    params.intent === "signup" ? ANALYTICS_EVENTS.accountRegistered : ANALYTICS_EVENTS.loginSuccess,
+  );
 
-  await assertProviderReady(data.url);
-  window.location.assign(data.url);
+  return { hasSession: Boolean(data.session), user: data.user ?? null };
 }
 
 /**
- * One guarded request before leaving SAVO.
+ * Whether the Google sign-in it was given just created the account.
  *
- * If the Google provider is not switched on in the Supabase project, the
- * authorize endpoint answers `400 {"msg":"Unsupported provider: provider is not
- * enabled"}` — and navigating straight at it would drop a shopkeeper on a page
- * of raw JSON. This reads that response instead, so the button can explain
- * itself. A working provider answers with a redirect to Google; a CORS refusal
- * (the usual outcome of that cross-origin 302, and of a blocked network) is
- * treated as "proceed", because the real authorization is the navigation and
- * the callback is what reports it.
- *
- * The request is stateless: GoTrue does not store anything for `/authorize`, so
- * discarding it cannot consume the sign-in attempt.
+ * A first token grant stamps `created_at` and `last_sign_in_at` together; an
+ * existing account keeps its original `created_at`. The sign-in page uses this so
+ * a brand-new Google identity cannot reach onboarding before accepting the
+ * terms: consent for a Google account is only ever recorded on the registration
+ * screen, where the box is ticked on purpose.
  */
-async function assertProviderReady(url: string): Promise<void> {
-  let failure: Error | null = null;
+export function isNewGoogleAccount(user: User | null): boolean {
+  if (!user) return false;
 
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      redirect: "manual",
-      credentials: "omit",
-      cache: "no-store",
-    });
+  const created = Date.parse(user.created_at ?? "");
+  const lastSeen = Date.parse(user.last_sign_in_at ?? "");
+  if (!Number.isFinite(created) || !Number.isFinite(lastSeen)) return false;
 
-    if (response.type === "opaqueredirect" || response.status === 0 || response.ok) return;
+  // GoTrue stamps both fields in the same write on a first grant. A later
+  // sign-in updates `last_sign_in_at` only, so the two drift apart immediately.
+  if (Math.abs(lastSeen - created) > 5_000) return false;
 
-    let detail = "";
-    try {
-      const body = (await response.json()) as {
-        msg?: string;
-        error_description?: string;
-        message?: string;
-      };
-      detail = body.msg ?? body.error_description ?? body.message ?? "";
-    } catch {
-      detail = "";
+  // The account must actually be seconds old. Without this, any account whose
+  // two stamps happened to agree would be treated as new no matter its age.
+  const age = Date.now() - created;
+  if (!Number.isFinite(age) || age < -5_000 || age > 120_000) return false;
+
+  // Every identity on the account has to be that new too. A Google identity
+  // linked to an older account must never be mistaken for a fresh one.
+  const identities = user.identities ?? [];
+  for (const identity of identities) {
+    const identityCreated = Date.parse(identity.created_at ?? "");
+    if (!Number.isFinite(identityCreated) || Math.abs(identityCreated - created) > 5_000) {
+      return false;
     }
-
-    failure = new Error(detail || `Google sign-in failed (HTTP ${response.status}).`);
-  } catch {
-    // Network or CORS: not evidence of a misconfiguration, so let the
-    // navigation attempt the real flow.
-    return;
   }
 
-  if (failure) throw failure;
+  return true;
+}
+
+/**
+ * Drops a session for an account that has not accepted the terms yet.
+ *
+ * Local scope on purpose: this is a browser forgetting a session it should never
+ * have had, not a global sign-out that would orphan other devices.
+ */
+export async function discardUnacceptedGoogleSession(): Promise<void> {
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
 }
 
 /**
@@ -317,6 +299,12 @@ export function describeAuthFailure(error: unknown): string {
   }
   if (/redirect|not allowed|allow.?list/i.test(message)) {
     return "SAVO is not allowed to return to this address after Google sign-in. If you are on a preview link, use https://savo.freebuff.page instead.";
+  }
+  if (/nonce/i.test(message)) {
+    return "Google's security check for this sign-in expired. Press Continue with Google again.";
+  }
+  if (/invalid (jwt|token)|invalid.*credential|audience|issuer/i.test(message)) {
+    return "Google returned a sign-in SAVO could not verify. Try again, or use your email and password.";
   }
   if (/failed to fetch|network|load failed/i.test(message)) {
     return "Could not reach Google. Check your connection and try again.";

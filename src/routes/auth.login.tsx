@@ -8,7 +8,14 @@ import { useSession } from "@/hooks/useSession";
 import { useStorageAvailable } from "@/hooks/useStorageAvailable";
 import { pageMeta } from "@/lib/seo";
 import { STORAGE_BLOCKED_MESSAGE } from "@/lib/storage";
-import { describeAuthFailure, signInWithEmail, signInWithGoogle } from "@/services/auth.service";
+import {
+  GOOGLE_CANCELLED_MESSAGE,
+  describeAuthFailure,
+  discardUnacceptedGoogleSession,
+  isNewGoogleAccount,
+  signInWithEmail,
+  signInWithGoogleIdToken,
+} from "@/services/auth.service";
 import {
   AuthDivider,
   AuthHeading,
@@ -89,20 +96,42 @@ function LoginPage() {
   }
 
   /**
-   * Google goes through the project's own Supabase Auth: the browser is sent to
-   * Google, Google returns to Supabase, and Supabase returns to /auth/callback
-   * with a session for the same user pool email/password uses. The return path
-   * is carried in `next` so a marketplace checkout still lands where it was
-   * going.
+   * Google's own account chooser opens over SAVO, and the ID token it returns is
+   * exchanged with Supabase for a session in the same user pool email/password
+   * uses. Nothing Google says about the person grants access: the session is an
+   * ordinary Supabase session, and shop membership is still decided by
+   * `shop_members` in the database. The return path is the same internal-only
+   * `redirect` the email form uses.
    */
-  async function handleGoogle() {
+  async function handleGoogleCredential(credential: string, nonce: string) {
     setGoogleError(null);
     setErrors((current) => ({ ...current, form: undefined }));
     setGoogleBusy(true);
     try {
-      await signInWithGoogle(redirect);
-      // The browser is leaving for Google; the busy state stays on so the
-      // button cannot be pressed twice while the redirect is in flight.
+      const { hasSession, user } = await signInWithGoogleIdToken({
+        token: credential,
+        nonce,
+        intent: "signin",
+      });
+      if (!hasSession) throw new Error(STORAGE_BLOCKED_MESSAGE);
+
+      /**
+       * A Google identity that has never signed in before is a brand-new
+       * account, and this page has no consent box. Sending it to registration —
+       * where the terms are accepted on purpose — is what stops Google sign-in
+       * from waiving a tick-box the person never saw.
+       */
+      if (isNewGoogleAccount(user)) {
+        await discardUnacceptedGoogleSession();
+        toast.info("Accept the terms to finish", {
+          description: "That Google account is new to SAVO. Create your account below.",
+        });
+        await navigate({ to: "/auth/signup" });
+        return;
+      }
+
+      if (redirect) window.location.assign(redirect);
+      else await navigate({ to: "/onboarding", replace: true });
     } catch (error) {
       setGoogleBusy(false);
       const message = describeAuthFailure(error);
@@ -111,12 +140,27 @@ function LoginPage() {
     }
   }
 
+  /** Google's popup closes without a word, so a cancel has to be said out loud. */
+  function handleGoogleCancel() {
+    setGoogleBusy(false);
+    setGoogleError(GOOGLE_CANCELLED_MESSAGE);
+  }
+
   return (
     <>
       <AuthHeading title="Sign in" subtitle="Open your shop's till, stock and numbers." />
 
       <div className="mt-7">
-        <GoogleSignInButton busy={googleBusy} disabled={busy} onClick={() => void handleGoogle()} />
+        <GoogleSignInButton
+          busy={googleBusy}
+          disabled={busy}
+          onCredential={(credential, nonce) => void handleGoogleCredential(credential, nonce)}
+          onCancel={handleGoogleCancel}
+          onUnavailable={(message) => {
+            setGoogleBusy(false);
+            setGoogleError(message);
+          }}
+        />
         {googleError ? (
           <p
             role="alert"

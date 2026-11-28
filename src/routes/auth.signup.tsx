@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/useSession";
 import { useRecordConsent } from "@/hooks/usePrivacy";
 import { pageMeta } from "@/lib/seo";
+import { STORAGE_BLOCKED_MESSAGE } from "@/lib/storage";
 import {
-  clearGoogleSignupConsent,
+  GOOGLE_CANCELLED_MESSAGE,
   describeAuthFailure,
-  markGoogleSignupConsent,
-  signInWithGoogle,
+  signInWithGoogleIdToken,
   signUpWithEmail,
 } from "@/services/auth.service";
 import {
@@ -131,11 +131,12 @@ function SignupPage() {
 
   /**
    * Google sign-up uses the same consent rule as the form: the box has to be
-   * genuinely ticked first, and the tick is remembered in sessionStorage so the
-   * callback can write the consent rows once the account exists. Nothing Google
-   * returns is treated as consent.
+   * genuinely ticked first, and ticking it is what the consent rows record once
+   * the session exists. Nothing Google returns is treated as agreement, and a
+   * Google account created from the sign-in page is sent here rather than past
+   * this gate.
    */
-  async function handleGoogle() {
+  async function handleGoogleCredential(credential: string, nonce: string) {
     setGoogleError(null);
     if (!accepted) {
       setErrors((current) => ({
@@ -146,18 +147,34 @@ function SignupPage() {
     }
 
     setGoogleBusy(true);
-    markGoogleSignupConsent();
     try {
-      await signInWithGoogle();
+      const { hasSession } = await signInWithGoogleIdToken({
+        token: credential,
+        nonce,
+        intent: "signup",
+      });
+      if (!hasSession) throw new Error(STORAGE_BLOCKED_MESSAGE);
+
+      await record
+        .mutateAsync({ type: "terms", granted: true, source: "signup" })
+        .catch(() => undefined);
+      await record
+        .mutateAsync({ type: "privacy_policy", granted: true, source: "signup" })
+        .catch(() => undefined);
+
+      await navigate({ to: "/onboarding", replace: true });
     } catch (error) {
-      // The attempt never left for Google, so the pending consent marker must
-      // not survive into some later sign-in.
-      clearGoogleSignupConsent();
       setGoogleBusy(false);
       const message = describeAuthFailure(error);
       setGoogleError(message);
       toast.error(message, { duration: 8000 });
     }
+  }
+
+  /** Google's popup closes without a word, so a cancel has to be said out loud. */
+  function handleGoogleCancel() {
+    setGoogleBusy(false);
+    setGoogleError(GOOGLE_CANCELLED_MESSAGE);
   }
 
   return (
@@ -310,7 +327,16 @@ function SignupPage() {
 
       <AuthDivider label="or sign up with Google" />
 
-      <GoogleSignInButton busy={googleBusy} disabled={busy} onClick={() => void handleGoogle()} />
+      <GoogleSignInButton
+        busy={googleBusy}
+        disabled={busy}
+        onCredential={(credential, nonce) => void handleGoogleCredential(credential, nonce)}
+        onCancel={handleGoogleCancel}
+        onUnavailable={(message) => {
+          setGoogleBusy(false);
+          setGoogleError(message);
+        }}
+      />
       {googleError ? (
         <p
           role="alert"

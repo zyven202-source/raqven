@@ -1,10 +1,12 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Lock, Receipt, ShieldCheck } from "lucide-react";
 
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { useStorageAvailable } from "@/hooks/useStorageAvailable";
 import { cn } from "@/lib/utils";
+import { createGoogleNonce, mountGoogleButton } from "@/services/google-identity.service";
 
 /**
  * The frame every auth screen shares.
@@ -25,8 +27,8 @@ import { cn } from "@/lib/utils";
  *
  * **What it does not do.** No slogans inside the form, no invented security
  * badge, no row of providers nobody can use. The only social option is Google,
- * because it is the one the project's Supabase Auth actually has enabled once
- * the owner adds the OAuth client — and the button says what it does.
+ * because it is the one the project's Supabase Auth actually has enabled — and
+ * the button is Google's own, saying exactly what it does.
  *
  * The footnotes on the left describe things the code actually does.
  */
@@ -152,61 +154,169 @@ export function SubmitButton({
 }
 
 /**
- * The Google mark, at the size and contrast Google's button guidelines ask for.
- * Drawn inline so the button carries no third-party request and no icon-font
- * dependency — a sign-in screen should not need another origin to paint.
- */
-function GoogleMark() {
-  return (
-    <svg viewBox="0 0 48 48" className="size-[18px] shrink-0" aria-hidden focusable="false">
-      <path
-        fill="#EA4335"
-        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-      />
-      <path
-        fill="#4285F4"
-        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-      />
-    </svg>
-  );
-}
-
-/**
- * "Continue with Google". A real button, not a link, so the disabled and busy
- * states are visible and a double tap during the redirect cannot start two
- * authorizations.
+ * "Continue with Google", drawn by Google.
+ *
+ * Google's branding guidelines require their own rendered button for this
+ * Identity Services flow, so the mark, the wording and the localisation are
+ * Google's and everything around them is SAVO's. The button is mounted here
+ * once the script and a fresh nonce are ready; while that happens — and while a
+ * credential is being exchanged with Supabase — an overlay in SAVO's own type
+ * holds the layout and says what is happening.
  */
 export function GoogleSignInButton({
   busy,
   disabled,
-  onClick,
-  label = "Continue with Google",
+  onCredential,
+  onCancel,
+  onUnavailable,
 }: {
   busy: boolean;
   disabled?: boolean;
-  onClick: () => void;
-  label?: string;
+  onCredential: (credential: string, nonce: string) => void;
+  onCancel: () => void;
+  onUnavailable: (message: string) => void;
 }) {
+  const holderRef = useRef<HTMLDivElement | null>(null);
+  const [phase, setPhase] = useState<"loading" | "ready" | "unavailable">("loading");
+  // Bumped after every credential so the next attempt gets a new nonce instead
+  // of replaying one Google has already spent.
+  const [epoch, setEpoch] = useState(0);
+  const awaitingRef = useRef(false);
+  // Whether Google's button (its iframe) had focus, which is what makes a blur
+  // a real sign-in attempt rather than a stray tab switch.
+  const buttonFocusedRef = useRef(false);
+
+  // Callbacks live in refs, so a parent re-render never re-initialises Google.
+  const onCredentialRef = useRef(onCredential);
+  const onCancelRef = useRef(onCancel);
+  const onUnavailableRef = useRef(onUnavailable);
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+    onCancelRef.current = onCancel;
+    onUnavailableRef.current = onUnavailable;
+  }, [onCredential, onCancel, onUnavailable]);
+
+  useEffect(() => {
+    const container = holderRef.current;
+    if (!container) return;
+    let disposed = false;
+    setPhase("loading");
+
+    void (async () => {
+      try {
+        const nonce = await createGoogleNonce();
+        await mountGoogleButton(container, {
+          nonce,
+          width: container.clientWidth || 320,
+          onCredential: (response) => {
+            if (disposed) return;
+            awaitingRef.current = false;
+            setEpoch((value) => value + 1);
+            if (!response.credential) {
+              onCancelRef.current();
+              return;
+            }
+            onCredentialRef.current(response.credential, nonce.raw);
+          },
+        });
+        if (!disposed) setPhase("ready");
+      } catch (error) {
+        if (disposed) return;
+        setPhase("unavailable");
+        onUnavailableRef.current(
+          error instanceof Error ? error.message : "Google sign-in could not load.",
+        );
+      }
+    })();
+
+    return () => {
+      disposed = true;
+      container.innerHTML = "";
+    };
+  }, [epoch]);
+
+  /**
+   * Google reports nothing when its popup closes, so a cancel has to be
+   * inferred — but only a *plausible* one counts.
+   *
+   * The guard is which element had focus when the page lost it. Clicking
+   * Google's button focuses its iframe inside this document before the popup
+   * steals focus, so a blur that began there is a sign-in attempt whose result
+   * never arrived. A blur that began in a form field, on the page background or
+   * in another tab is just the person looking elsewhere, and saying "sign-in was
+   * cancelled" for that would be a lie.
+   */
+  useEffect(() => {
+    function handleFocusIn(event: FocusEvent) {
+      const target = event.target;
+      buttonFocusedRef.current =
+        target instanceof HTMLIFrameElement && Boolean(holderRef.current?.contains(target));
+    }
+
+    function armIfFromGoogle() {
+      const active = document.activeElement;
+      const buttonHasFocus =
+        buttonFocusedRef.current ||
+        (active instanceof HTMLIFrameElement && Boolean(holderRef.current?.contains(active)));
+      if (buttonHasFocus) awaitingRef.current = true;
+    }
+
+    function settleAfterReturn() {
+      if (!awaitingRef.current) return;
+      // A credential that arrived in the same moment has already cleared this.
+      window.setTimeout(() => {
+        if (!awaitingRef.current) return;
+        awaitingRef.current = false;
+        onCancelRef.current();
+      }, 1500);
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === "hidden") armIfFromGoogle();
+      else settleAfterReturn();
+    }
+
+    document.addEventListener("focusin", handleFocusIn);
+    window.addEventListener("blur", armIfFromGoogle);
+    window.addEventListener("focus", settleAfterReturn);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      window.removeEventListener("blur", armIfFromGoogle);
+      window.removeEventListener("focus", settleAfterReturn);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, []);
+
+  const overlay = busy || disabled || phase !== "ready";
+
   return (
-    <Button
-      type="button"
-      variant="outline"
-      className="h-12 w-full gap-2.5 text-[0.9375rem] font-medium"
-      onClick={onClick}
-      disabled={busy || disabled}
-      aria-busy={busy || undefined}
-    >
-      {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <GoogleMark />}
-      {busy ? "Opening Google…" : label}
-    </Button>
+    <div className="relative h-10 w-full">
+      <div
+        ref={holderRef}
+        className="flex h-10 w-full items-center justify-center"
+        aria-hidden={overlay || undefined}
+      />
+      {overlay ? (
+        <div
+          className={cn(
+            "absolute inset-0 flex items-center justify-center gap-2 rounded-md border border-border bg-background px-3 text-[0.9375rem] font-medium",
+            busy ? "text-ink" : "text-muted-foreground",
+          )}
+          role={busy ? "status" : undefined}
+          aria-live="polite"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+          {busy
+            ? "Signing in…"
+            : phase === "loading"
+              ? "Loading Google…"
+              : phase === "unavailable"
+                ? "Google sign-in unavailable"
+                : "Continue with Google"}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

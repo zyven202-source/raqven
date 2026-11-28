@@ -20,16 +20,25 @@ repository cannot perform it and does not pretend it has.
 | Supabase URL | `https://lbowjunrhljkntchrmjr.supabase.co` | verified from `SUPABASE_URL` |
 | Supabase Auth callback (put this in Google) | `https://lbowjunrhljkntchrmjr.supabase.co/auth/v1/callback` | verified (standard Auth path for this project) |
 | SAVO production origin | `https://savo.freebuff.page` | verified |
-| SAVO post-login route | `https://savo.freebuff.page/auth/callback` | verified — implemented in `src/routes/auth.callback.tsx` |
+| SAVO sign-in method | Google Identity Services in the browser, then `signInWithIdToken` | implemented in `src/services/google-identity.service.ts` and `src/services/auth.service.ts` |
+| SAVO post-login route | `https://savo.freebuff.page/onboarding` (or `?redirect=` target) | verified |
+| Legacy redirect route | `https://savo.freebuff.page/auth/callback` | kept for browsers already mid-redirect when this shipped; the new flow never navigates to it |
 | Auth `site_url` | `https://savo.freebuff.page` | verified, updated (was `http://localhost:3000`) |
 | Redirect allow list | `https://savo.freebuff.page/**,http://localhost:3000/**,http://127.0.0.1:3000/**` | verified, updated (was empty) |
 | Google provider enabled | **yes** (`external_google_enabled: true`, client ID `166815625645-…apps.googleusercontent.com`) | verified by API read-back |
 | Email/password provider | **yes** (`external_email_enabled: true`) | verified — Google is an addition, not a replacement |
 
-No new environment variables are required. `SUPABASE_URL` and
-`SUPABASE_PUBLISHABLE_KEY` (and their `VITE_` twins) are the only Supabase values
-the app reads, and they are already set. Never add a Google client secret to
-`.env`, `VITE_*`, or any file that ships to the browser.
+One new **public** variable is required:
+
+```
+VITE_GOOGLE_CLIENT_ID=166815625645-8pn376p27797rj55mkndkk8t4jjeefc8.apps.googleusercontent.com
+```
+
+It is baked into the bundle at build time because Google Identity Services needs
+it in the browser. A Web client ID is public by design — it appears in every GIS
+request. The matching **client secret** is never in this repository, `.env`,
+`VITE_*`, or any file that ships to the browser; it exists only in the Supabase
+provider settings.
 
 ---
 
@@ -63,9 +72,15 @@ screen** (now labelled *Google Auth Platform*) and **Credentials**.
    trigger Google's sensitive-scope review and are not used by any code here.
 4. **Create credentials → OAuth client ID → Web application.**
    - Name: `SAVO web`
-   - **Authorised JavaScript origins** (needed by the browser SDK):
+   - **Authorised JavaScript origins** — now mandatory, because Google
+     Identity Services loads in the browser and is checked against this list:
      - `https://savo.freebuff.page`
      - `http://localhost:3000` (local development only)
+
+     An origin that is missing here makes GIS refuse to render, with *"The given
+     origin is not allowed for the given client ID"*. That is the single most
+     likely cause of a button that says *Google sign-in unavailable* on a new
+     hostname.
    - **Authorised redirect URIs** — exactly one is required:
      - `https://lbowjunrhljkntchrmjr.supabase.co/auth/v1/callback`
 5. Copy the **Client ID** and **Client secret**. Do not paste either into chat,
@@ -158,31 +173,56 @@ the provider is disabled.
 
 ## 4. The flow, as implemented
 
+SAVO asks Google for a signed ID token **in the browser**, then hands that token
+to Supabase Auth. The person never leaves the SAVO origin, so the Supabase
+project domain no longer appears in the middle of signing in.
+
 ```
 /auth/login or /auth/signup
-      │  press "Continue with Google"
+      │  press Google's own "Continue with Google" (rendered by GIS)
       ▼
-supabase.auth.signInWithOAuth({ provider: "google",
-                                options: { redirectTo: "<origin>/auth/callback?next=…" } })
+google.accounts.id.initialize({ client_id, nonce: sha256(rawNonce), ux_mode: "popup" })
       ▼
-https://lbowjunrhljkntchrmjr.supabase.co/auth/v1/authorize?provider=google
+Google's account chooser — a popup over savo.freebuff.page
       ▼
-accounts.google.com  (account picker: prompt=select_account)
+credential: a signed Google ID token, back into the page
       ▼
-https://lbowjunrhljkntchrmjr.supabase.co/auth/v1/callback?code=…   ← registered with Google
+supabase.auth.signInWithIdToken({ provider: "google", token: credential, nonce: rawNonce })
       ▼
-https://savo.freebuff.page/auth/callback?next=…                    ← registered in Supabase
+Supabase validates signature, issuer, expiry, audience and nonce → a normal session
       ▼
-session confirmed → window.location.replace(next ?? "/onboarding")
+sign-up with the terms ticked → consent rows → /onboarding
+sign-in for an existing account → ?redirect= target, else /onboarding
 ```
 
-- Flow type is the client default (**implicit**), so the session arrives in the
-  URL fragment and is picked up by `detectSessionInUrl`. The callback route also
-  works unchanged if the project is later switched to PKCE.
-- `next` is accepted only when it starts with a single `/`, so the callback
-  cannot be used as an open redirect.
-- Cancel/failure: Google returns `?error=access_denied`, and the callback page
-  says the sign-in was cancelled. No half-state, no silent loop.
+- **Nonce.** Each attempt uses 32 fresh random bytes. Google is given the
+  **SHA-256 hex hash**; `signInWithIdToken` is given the **raw** value, because
+  Supabase hashes the raw value itself and compares. Sending the same form to
+  both sides is the bug that produces a nonce error. The project setting
+  `external_google_skip_nonce_check` stays **`false`** (verified): the check is
+  enforced, never disabled to make a broken flow work. A new nonce is generated
+  per attempt, so a spent credential cannot be replayed.
+- **No secret in the browser.** The client ID is public; the secret stays in
+  Supabase. The credential itself is passed straight to Supabase and is never
+  written to `localStorage`, `sessionStorage` or a cookie.
+- **Cancellation.** Google's popup closes silently. A cancel is only inferred
+  when the blur that lost focus began on Google's own button (its iframe had
+  focus), and no credential arrives within 1.5 s of the page coming back.
+  Switching tabs, clicking a password field or returning to the page after any
+  other detour is not reported as a cancelled sign-in.
+- **New account from the sign-in page.** A Google identity Supabase has never
+  seen is a new account, and `/auth/login` has no consent box. That case is
+  signed out locally and sent to `/auth/signup`, where the tick is required and
+  the consent rows are written. Sign-in therefore cannot waive the terms. The
+  test is deliberately narrow (`isNewGoogleAccount`): `created_at` and
+  `last_sign_in_at` within 5 s of each other, the account under two minutes old,
+  and every identity on it created in that same window — so an existing account,
+  or a Google identity linked to an older one, is never treated as new.
+- **Roles.** A session is still just a session. Nothing in the Google token is
+  consulted for authorization: `public.shop_members`, `is_shop_member`,
+  `has_shop_role`, `is_shop_owner` and RLS decide everything, exactly as before.
+- **`/auth/callback`** remains, unchanged, for browsers that were already
+  mid-redirect when this shipped. New sign-ins never navigate to it.
 
 ## 5. Accounts, roles and linking
 
@@ -213,13 +253,19 @@ session confirmed → window.location.replace(next ?? "/onboarding")
 
 The change is additive and reversible without touching data or schema:
 
-1. **Disable the button** (fastest): Supabase dashboard → Authentication →
-   Providers → Google → disable. The button then explains that Google is not
-   switched on; email/password is unaffected. No deploy needed.
-2. **Remove the UI**: revert the commit that adds `src/routes/auth.callback.tsx`
-   and the Google blocks in `src/routes/auth.login.tsx` /
-   `src/routes/auth.signup.tsx`. `src/services/auth.service.ts` additions are
-   inert without them.
+1. **Disable the provider** (fastest): Supabase dashboard → Authentication →
+   Providers → Google → disable. GIS still renders, and the exchange is refused;
+   email/password is unaffected. No deploy needed.
+2. **Remove the UI**: revert the commit that adds
+   `src/services/google-identity.service.ts` and the Google blocks in
+   `src/routes/auth.login.tsx` / `src/routes/auth.signup.tsx`.
+   `signInWithGoogleIdToken` and `isNewGoogleAccount` in
+   `src/services/auth.service.ts` are inert without them, and `/auth/callback`
+   can stay as a harmless route.
+3. **Return to the redirect flow**, if ever needed: the previous implementation
+   (Supabase `signInWithOAuth` + `/auth/callback`) is in the git history at
+   commit `271a256` and needs its redirect allow list, which is still
+   configured.
 3. Existing Google-created accounts remain valid Supabase users and can set a
    password through *Forgot password* — disabling a provider does not delete
    accounts.
