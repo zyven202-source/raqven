@@ -330,6 +330,14 @@ function SignupPage() {
       <GoogleSignInButton
         busy={googleBusy}
         disabled={busy}
+        blocked={!accepted}
+        onBlocked={() => {
+          setErrors((current) => ({
+            ...current,
+            accepted: "Tick the box above to accept the terms before continuing with Google.",
+          }));
+          document.getElementById("signup-accepted")?.focus();
+        }}
         onCredential={(credential, nonce) => void handleGoogleCredential(credential, nonce)}
         onCancel={handleGoogleCancel}
         onUnavailable={(message) => {

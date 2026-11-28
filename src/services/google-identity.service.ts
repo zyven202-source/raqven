@@ -163,7 +163,7 @@ export async function mountGoogleButton(
     width?: number;
     onCredential: (response: GoogleCredentialResponse) => void;
   },
-): Promise<void> {
+): Promise<() => void> {
   const clientId = googleClientId();
   if (!clientId) {
     throw new Error("Google sign-in is not configured for this SAVO deployment.");
@@ -173,10 +173,13 @@ export async function mountGoogleButton(
   const api = window.google?.accounts?.id;
   if (!api) throw new Error("Google sign-in could not load. Please try again.");
 
-  // GIS accepts 200–400 px; the form is narrower than that on a small phone.
+  // GIS accepts 200–400 px. It does not always honour the low end: in practice
+  // it paints a 400 px iframe whichever width is asked for, so the caller's
+  // column is respected by scaling below rather than by this number.
   const width = Math.max(200, Math.min(400, Math.floor(options.width ?? 320)));
 
   container.innerHTML = "";
+  container.style.height = "";
   api.initialize({
     client_id: clientId,
     nonce: options.nonce.hashed,
@@ -190,11 +193,62 @@ export async function mountGoogleButton(
   });
   api.renderButton(container, {
     type: "standard",
-    theme: "outline",
+    // SAVO's auth screens are dark; the black treatment is the one Google
+    // provides for a dark surface, so the button belongs to the page instead of
+    // sitting on it as a white slab.
+    theme: "filled_black",
     size: "large",
     text: "continue_with",
     shape: "rectangular",
     logo_alignment: "center",
     width,
   });
+
+  /**
+   * Fit Google's box inside the form.
+   *
+   * GIS renders its own fixed-width wrapper (400 px in practice) whatever width
+   * is requested, and that wrapper carries a pale frame — so on a narrow column
+   * it both overhangs and leaves a white border. Scaling the wrapper by the
+   * ratio it actually needs keeps it exactly as wide as the field beside it, at
+   * the cost of a barely perceptible 4% on the label. The wrapper's height is
+   * reserved so the form below does not jump.
+   *
+   * GIS inserts that wrapper asynchronously, so this is retried briefly and
+   * re-applied on any resize rather than assumed to exist on the first frame.
+   */
+  const applyFit = () => {
+    const wrapper = container.firstElementChild;
+    if (!(wrapper instanceof HTMLElement)) return;
+    const available = container.getBoundingClientRect().width;
+    // `offsetWidth` is the untransformed layout width, so repeated calls do not
+    // compound the scale.
+    const natural = wrapper.offsetWidth;
+    if (!available || !natural) return;
+    if (natural <= available + 1) {
+      wrapper.style.transform = "";
+      container.style.height = "";
+      return;
+    }
+
+    const scale = available / natural;
+    wrapper.style.transformOrigin = "center center";
+    wrapper.style.transform = `scale(${scale})`;
+    const height = wrapper.offsetHeight;
+    if (height) container.style.height = `${Math.ceil(height * scale)}px`;
+  };
+
+  applyFit();
+  const observer = new ResizeObserver(applyFit);
+  observer.observe(container);
+  const startedAt = Date.now();
+  const timer = window.setInterval(() => {
+    applyFit();
+    if (Date.now() - startedAt > 3_000) window.clearInterval(timer);
+  }, 100);
+
+  return () => {
+    observer.disconnect();
+    window.clearInterval(timer);
+  };
 }

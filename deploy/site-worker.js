@@ -79,20 +79,25 @@ const SECURITY_HEADERS = {
  * as declared on the root route, Google Fonts for the two typefaces, PostHog
  * when a key is configured, Unsplash for the marketing photography, and
  * jsDelivr/the imgly CDN for the Studio background-removal runtime, which is
- * fetched on first use rather than bundled.
+ * fetched on first use rather than bundled, and Google Identity Services
+ * (`accounts.google.com`) for Google sign-in on the auth pages.
  */
 const CSP_DIRECTIVES = {
   "default-src": "'self'",
+  // `accounts.google.com` is Google Identity Services: the script that renders
+  // the sign-in button, the iframe the button lives in, and the endpoints it
+  // calls. Without it the button cannot load at all and the auth pages report
+  // that Google is unreachable.
   "script-src":
-    "'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://us-assets.i.posthog.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
-  "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://us-assets.i.posthog.com https://cdn.jsdelivr.net https://static.cloudflareinsights.com https://accounts.google.com",
+  "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src": "'self' data: https://fonts.gstatic.com",
   "img-src":
     "'self' data: blob: https://*.supabase.co https://images.unsplash.com https://www.google-analytics.com https://www.googletagmanager.com",
   "connect-src":
-    "'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://us.i.posthog.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://staticimgly.com https://imgly.com",
+    "'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://us.i.posthog.com https://cloudflareinsights.com https://cdn.jsdelivr.net https://staticimgly.com https://imgly.com https://accounts.google.com",
   "worker-src": "'self' blob:",
-  "frame-src": "'self' https://www.googletagmanager.com",
+  "frame-src": "'self' https://www.googletagmanager.com https://accounts.google.com",
   "media-src": "'self' blob:",
   "object-src": "'none'",
   "base-uri": "'self'",

@@ -169,12 +169,21 @@ export function GoogleSignInButton({
   onCredential,
   onCancel,
   onUnavailable,
+  blocked = false,
+  onBlocked,
 }: {
   busy: boolean;
   disabled?: boolean;
   onCredential: (credential: string, nonce: string) => void;
   onCancel: () => void;
   onUnavailable: (message: string) => void;
+  /**
+   * Refuse the attempt before Google opens at all. Google's popup is a separate
+   * window, so a rule enforced after the credential arrives would let someone
+   * pick an account and only then be told the terms were never accepted.
+   */
+  blocked?: boolean;
+  onBlocked?: () => void;
 }) {
   const holderRef = useRef<HTMLDivElement | null>(null);
   const [phase, setPhase] = useState<"loading" | "ready" | "unavailable">("loading");
@@ -185,6 +194,10 @@ export function GoogleSignInButton({
   // Whether Google's button (its iframe) had focus, which is what makes a blur
   // a real sign-in attempt rather than a stray tab switch.
   const buttonFocusedRef = useRef(false);
+  const buttonFocusedAtRef = useRef(0);
+  // The width Google's button was rendered at, so a later reflow can rebuild it
+  // instead of leaving it wider than the column it sits in.
+  const usedWidthRef = useRef(0);
 
   // Callbacks live in refs, so a parent re-render never re-initialises Google.
   const onCredentialRef = useRef(onCredential);
@@ -200,14 +213,22 @@ export function GoogleSignInButton({
     const container = holderRef.current;
     if (!container) return;
     let disposed = false;
+    let observer: ResizeObserver | null = null;
+    let unmountGoogle: (() => void) | null = null;
     setPhase("loading");
 
     void (async () => {
       try {
         const nonce = await createGoogleNonce();
-        await mountGoogleButton(container, {
+        // Measured after a frame: the first layout pass can report the column
+        // before the stylesheet has narrowed it, which renders Google's button
+        // wider than the form.
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const measured = container.getBoundingClientRect().width;
+        usedWidthRef.current = measured;
+        unmountGoogle = await mountGoogleButton(container, {
           nonce,
-          width: container.clientWidth || 320,
+          width: measured > 0 ? measured : 320,
           onCredential: (response) => {
             if (disposed) return;
             awaitingRef.current = false;
@@ -219,7 +240,23 @@ export function GoogleSignInButton({
             onCredentialRef.current(response.credential, nonce.raw);
           },
         });
-        if (!disposed) setPhase("ready");
+        if (disposed) return;
+
+        /**
+         * Fonts and the grid settle after the first paint, and a phone can
+         * rotate. Now that the button exists at a known width, rebuild it when
+         * the column really changes; a few pixels of jitter is ignored so it
+         * does not rebuild on every frame. The observer is attached only after
+         * the mount, so its first reading is compared with a real width rather
+         * than with the zero initial state.
+         */
+        observer = new ResizeObserver(() => {
+          const next = container.getBoundingClientRect().width;
+          if (next > 0 && Math.abs(next - usedWidthRef.current) > 8) setEpoch((value) => value + 1);
+        });
+        observer.observe(container);
+
+        setPhase("ready");
       } catch (error) {
         if (disposed) return;
         setPhase("unavailable");
@@ -231,7 +268,10 @@ export function GoogleSignInButton({
 
     return () => {
       disposed = true;
+      observer?.disconnect();
+      unmountGoogle?.();
       container.innerHTML = "";
+      container.style.height = "";
     };
   }, [epoch]);
 
@@ -249,16 +289,20 @@ export function GoogleSignInButton({
   useEffect(() => {
     function handleFocusIn(event: FocusEvent) {
       const target = event.target;
-      buttonFocusedRef.current =
+      const ownButton =
         target instanceof HTMLIFrameElement && Boolean(holderRef.current?.contains(target));
+      buttonFocusedRef.current = ownButton;
+      if (ownButton) buttonFocusedAtRef.current = Date.now();
     }
 
     function armIfFromGoogle() {
       const active = document.activeElement;
-      const buttonHasFocus =
-        buttonFocusedRef.current ||
-        (active instanceof HTMLIFrameElement && Boolean(holderRef.current?.contains(active)));
-      if (buttonHasFocus) awaitingRef.current = true;
+      const ownButton = (element: Element | null) =>
+        element instanceof HTMLIFrameElement && Boolean(holderRef.current?.contains(element));
+      // The focus must have been on Google's own button, and recently: a blur
+      // minutes later is somebody switching tabs, not an abandoned sign-in.
+      const recent = Date.now() - buttonFocusedAtRef.current < 30_000;
+      if (recent && (buttonFocusedRef.current || ownButton(active))) awaitingRef.current = true;
     }
 
     function settleAfterReturn() {
@@ -267,6 +311,9 @@ export function GoogleSignInButton({
       window.setTimeout(() => {
         if (!awaitingRef.current) return;
         awaitingRef.current = false;
+        // The attempt is spent; do not let this focus state arm the next blur.
+        buttonFocusedRef.current = false;
+        buttonFocusedAtRef.current = 0;
         onCancelRef.current();
       }, 1500);
     }
@@ -291,12 +338,20 @@ export function GoogleSignInButton({
   const overlay = busy || disabled || phase !== "ready";
 
   return (
-    <div className="relative h-10 w-full">
+    <div className="relative h-11 w-full">
       <div
         ref={holderRef}
-        className="flex h-10 w-full items-center justify-center"
+        className="flex h-11 w-full items-center justify-center overflow-hidden"
         aria-hidden={overlay || undefined}
       />
+      {blocked ? (
+        <button
+          type="button"
+          onClick={() => onBlocked?.()}
+          aria-label="Continue with Google"
+          className="absolute inset-0 z-10 cursor-pointer rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        />
+      ) : null}
       {overlay ? (
         <div
           className={cn(

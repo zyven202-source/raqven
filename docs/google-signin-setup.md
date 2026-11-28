@@ -191,7 +191,7 @@ supabase.auth.signInWithIdToken({ provider: "google", token: credential, nonce: 
       ▼
 Supabase validates signature, issuer, expiry, audience and nonce → a normal session
       ▼
-sign-up with the terms ticked → consent rows → /onboarding
+sign-up with the terms ticked (the popup is blocked until it is) → consent rows → /onboarding
 sign-in for an existing account → ?redirect= target, else /onboarding
 ```
 
