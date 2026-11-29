@@ -31,6 +31,39 @@
 const ASSETLINKS_PATH = "/.well-known/assetlinks.json";
 
 /**
+ * Google Search Console's HTML-file proof of ownership.
+ *
+ * Google verifies a **URL-prefix** property by fetching
+ * `https://<host>/google<token>.html` and finding the token in it. On a shared
+ * platform domain that file is the only method the operator can complete
+ * without DNS control, so it has to keep working. Without this branch the
+ * generic "unknown path → 404" rule below would answer a real, uploaded file
+ * with 404, and verification would fail for a reason nobody could see in the
+ * Search Console UI.
+ *
+ * The pattern is deliberately narrow: root level, the `google` prefix Google
+ * always uses, an alphanumeric token and `.html`. Anything else keeps the 404.
+ *
+ * ## Why the bytes are kept at a different path
+ *
+ * Sites serves assets with `html_handling: auto-trailing-slash` and answers a
+ * request for an existing `/x.html` asset with a 307 to `/x` **before the Worker
+ * runs at all**. So a file uploaded as `/googleabc.html` can never be served at
+ * `/googleabc.html`: the platform redirects it first, and Google's verifier is
+ * asked to accept a redirect instead of the file.
+ *
+ * The way around it is to leave nothing at that path. The same bytes are stored
+ * as `/verify/googleabc.html.txt` (the `.txt` suffix keeps the asset layer from
+ * treating it as an HTML page), and this branch answers the `.html` URL Google
+ * asks for with them. The body is checked for the `google-site-verification`
+ * marker so a missing file cannot pass as a verified one: the SPA fallback
+ * answers an unknown path with 200 and the app shell, and that shell is not a
+ * verification file.
+ */
+const GOOGLE_SITE_VERIFICATION_FILE = /^\/(google[0-9a-z_-]+)\.html$/i;
+const GOOGLE_VERIFICATION_BODY = /^google-site-verification:/m;
+
+/**
  * Cache headers that keep a deployment's files consistent with each other.
  *
  * Sites already answers with `max-age=0, must-revalidate`, which is correct —
@@ -235,6 +268,29 @@ export default {
 
     const method = request.method;
     const path = url.pathname.replace(/\/+$/, "") || "/";
+
+    // Search Console's file has to answer 200 with its own bytes — not the app
+    // shell, and not a 404. It is fetched signed-out by Google, so it is served
+    // straight from the uploaded assets.
+    const verificationMatch = GOOGLE_SITE_VERIFICATION_FILE.exec(path);
+    if ((method === "GET" || method === "HEAD") && verificationMatch) {
+      const stored = new URL(`/verify/${verificationMatch[1]}.html.txt`, url);
+      // Fetched with GET even for a HEAD request: the body is what proves the
+      // file exists, and a HEAD of the asset would return nothing to check.
+      const response = await env.ASSETS.fetch(new Request(stored));
+      if (response.ok) {
+        const body = await response.text();
+        if (GOOGLE_VERIFICATION_BODY.test(body)) {
+          return withReleaseHeaders(
+            new Response(method === "HEAD" ? null : body, {
+              status: 200,
+              headers: { "content-type": "text/html; charset=utf-8" },
+            }),
+            url,
+          );
+        }
+      }
+    }
     const wantsStatic = STATIC_PAGES.has(path) || path === "/market" || path.startsWith("/shop/");
     if ((method === "GET" || method === "HEAD") && wantsStatic) {
       const page = new URL(`${path}.html`, url);

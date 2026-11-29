@@ -11,7 +11,10 @@ import {
   BUSINESS_DETAILS,
   CONTACT_MAPS_URL,
   CONTACT_PHONE,
+  GOOGLE_NEVER_RECEIVED,
+  GOOGLE_SIGN_IN_DATA,
   NOT_COLLECTED,
+  NO_REGISTRATIONS,
   PERSONAL_DATA_INVENTORY,
   PROCESSORS,
   RETENTION_ROWS,
@@ -93,9 +96,14 @@ function PrivacyPage() {
           This policy covers the SAVO point-of-sale and stock-keeping application, and the websites
           at <a href={SITE_URL}>{SITE_URL}</a> and its subpages.
         </p>
-        <p>The business behind it is:</p>
+        <p>
+          SAVO is published by an individual, <ConfigValue field="legalName" />, trading as{" "}
+          <ConfigValue field="tradingName" />. It is not a registered company: there is no company
+          behind it, no business-registration number, and no data-protection registration number.
+        </p>
+        <p>The details that identify the operator, and how to reach them, are:</p>
         <dl className="mt-4 grid gap-x-6 gap-y-2 rounded-lg border border-border bg-sunken px-4 py-3 sm:grid-cols-[minmax(9rem,auto)_1fr]">
-          <dt className="font-medium text-foreground">Legal name</dt>
+          <dt className="font-medium text-foreground">Operated by</dt>
           <dd>
             <ConfigValue field="legalName" />
           </dd>
@@ -129,11 +137,15 @@ function PrivacyPage() {
             <ConfigValue field="dataProtectionRegistration" />
           </dd>
         </dl>
-        <p>
-          Any value shown as <span className="font-medium text-foreground">not yet set</span> is a
-          placeholder in this build. It is not a real value, and it will be filled in with the
-          registered details before this policy is published as final.
-        </p>
+        {NO_REGISTRATIONS ? (
+          <p>
+            Those last two lines are the whole answer, not a missing value: no registration exists
+            to quote. Whether Kenyan law requires either registration for a service of this size is
+            a legal question for the operator&rsquo;s own adviser, and it is being checked. This
+            page does not claim an exemption from any registration requirement, and if a
+            registration is obtained it will be named here before this page is next updated.
+          </p>
+        ) : null}
       </LegalSection>
 
       {/* -------------------------------------------------------------- what */}
@@ -200,6 +212,155 @@ function PrivacyPage() {
         </LegalSubhead>
       </LegalSection>
 
+      {/* ----------------------------------------------------- google sign-in */}
+      {/*
+        Google's branding review rejected this policy for not describing data
+        collection and use. Every claim below was read off the implementation:
+        the ID token is exchanged with `signInWithIdToken`, Supabase keeps the
+        account record, and the only Google value SAVO itself reads is the name
+        copied into `profiles.full_name` by `handle_new_user()`. Nothing here
+        describes a scope, a field or a purpose the code does not have.
+      */}
+      <LegalSection id="google-sign-in" title="Google Sign-In and account information">
+        <p>
+          You can create an account or sign in with your Google account instead of an email address
+          and password. When you do, Google asks you to choose an account and to confirm that SAVO
+          may see your name, email address and profile picture. Google then sends SAVO a signed
+          token describing that account. SAVO hands the token to its authentication service, which
+          checks it is genuine and issues an ordinary SAVO session — the same kind of session a
+          password sign-in produces. There is no second account and no separate Google login.
+        </p>
+        <p>
+          Google Sign-In asks for three permissions only: <code>openid</code>, <code>email</code>{" "}
+          and <code>profile</code>. That is what makes the table below the complete list.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-[0.875rem]">
+            <caption className="sr-only">
+              What Google sends SAVO when you sign in with Google, why it is needed, and where it is
+              kept.
+            </caption>
+            <thead>
+              <tr className="border-b border-border">
+                <th scope="col" className="py-2 pr-3 font-medium text-foreground">
+                  What Google sends
+                </th>
+                <th scope="col" className="py-2 pr-3 font-medium text-foreground">
+                  Why SAVO needs it
+                </th>
+                <th scope="col" className="py-2 font-medium text-foreground">
+                  Where it is kept
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {GOOGLE_SIGN_IN_DATA.map((row) => (
+                <tr key={row.received} className="border-b border-border/60 align-top">
+                  <th scope="row" className="py-2.5 pr-3 font-normal text-foreground">
+                    {row.received}
+                  </th>
+                  <td className="py-2.5 pr-3">{row.why}</td>
+                  <td className="py-2.5">{row.stored}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <LegalSubhead title="What SAVO never receives from Google">
+          <ul>
+            {GOOGLE_NEVER_RECEIVED.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p>
+            Signing in with Google does not connect your Google account to SAVO. Nothing is read
+            from it later, nothing is written to it, and there is no background sync of any kind.
+          </p>
+        </LegalSubhead>
+
+        <LegalSubhead title="Who can see it">
+          <p>
+            You can see your own details in Settings › Profile. Your name is visible to the other
+            people in a shop you join — it is how a sale is attributed to the person who made it —
+            and it appears on the activity log and on reports inside that shop. Your email address
+            is not shown to other shop members. Nobody outside SAVO and its authentication provider
+            can read any of it, and no screen in the product displays your profile-picture link
+            because the product does not use it.
+          </p>
+        </LegalSubhead>
+
+        <LegalSubhead title="How it is used, and what it is not used for">
+          <p>
+            Google account information is used for three things and nothing else: creating your SAVO
+            account, recognising you when you come back, and showing your name where the product
+            attributes work to a person.
+          </p>
+          <ul>
+            <li>
+              It is <strong>not</strong> used for advertising, profiling, scoring, or building a
+              picture of you beyond the shop records you create.
+            </li>
+            <li>
+              It is <strong>not</strong> sold, rented or shared with data brokers, advertisers or
+              analytics companies. SAVO has no analytics or advertising code at all.
+            </li>
+            <li>
+              It is <strong>not</strong> used to train a model, and it is not read by any SAVO AI
+              feature.
+            </li>
+            <li>
+              It is disclosed only to the service providers named in the next section, which store
+              and transmit it on SAVO&rsquo;s instructions, or where the law compels it.
+            </li>
+          </ul>
+          <p>
+            SAVO&rsquo;s use and transfer of information received from Google APIs adheres to the{" "}
+            <a
+              href="https://developers.google.com/terms/api-services-user-data-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google API Services User Data Policy
+            </a>
+            , including its Limited Use requirements. Google user data is not used for any purpose
+            beyond the ones described on this page, and adding a new purpose would require this page
+            to change first.
+          </p>
+        </LegalSubhead>
+
+        <LegalSubhead title="How long it is kept, and how to remove it">
+          <p>
+            Google account information lives as long as your SAVO account does. Deleting the account
+            from Settings › Data &amp; privacy removes your profile — including the name Google
+            supplied — and your sign-in record, as described in{" "}
+            <LegalAnchor href="#deletion-limits">
+              what deletion does not remove, and why
+            </LegalAnchor>
+            . The shop records you created keep the fact that an account made them, without your
+            profile, because they are the shop&rsquo;s accounting record.
+          </p>
+          <p>
+            You can also cut SAVO off from your Google account at any time: open{" "}
+            <a
+              href="https://myaccount.google.com/permissions"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google Account › Security › Third-party access
+            </a>{" "}
+            and remove SAVO. That stops future sign-ins with Google; it does not delete the SAVO
+            account, which is removed from Settings or by writing to us.
+          </p>
+          <p>
+            To ask for a copy, a correction or a deletion, use Settings › Data &amp; privacy or
+            email <ConfigValue field="contactEmail" />. The details are in{" "}
+            <LegalAnchor href="#rights">your rights</LegalAnchor> and{" "}
+            <LegalAnchor href="#contact">how to contact us</LegalAnchor>.
+          </p>
+        </LegalSubhead>
+      </LegalSection>
+
       {/* ------------------------------------------------------------- why */}
       <LegalSection id="why" title="Why it is collected, and what it is used for">
         <p>
@@ -209,7 +370,11 @@ function PrivacyPage() {
         <ul>
           <li>
             <strong>To let you sign in.</strong> Your email address and password are checked by the
-            authentication service on every request. Your password is never readable by SAVO.
+            authentication service on every request. Your password is never readable by SAVO. If you
+            use Google Sign-In, the account details Google sends are used for the same purpose and
+            nothing more — see{" "}
+            <LegalAnchor href="#google-sign-in">Google Sign-In and account information</LegalAnchor>
+            .
           </li>
           <li>
             <strong>To keep one shop separate from another.</strong> Your membership is checked in

@@ -29,9 +29,9 @@
  */
 
 /** Bumped whenever the substance of the policies changes. Stored with consent. */
-export const POLICY_VERSION = "2026-09-30";
+export const POLICY_VERSION = "2026-11-29";
 
-export const POLICY_EFFECTIVE_DATE = "30 September 2026";
+export const POLICY_EFFECTIVE_DATE = "29 November 2026";
 
 /** Shown in the footer and in the report, so a plain-language "who runs this". */
 export const PRODUCT_NAME = "SAVO";
@@ -74,6 +74,17 @@ export interface BusinessDetails {
 /**
  * `TODO_` in the value is the marker. `isPlaceholder()` keys on it, so a
  * placeholder cannot be shipped by forgetting to update a boolean.
+ *
+ * ## Why the two registration fields are sentences, not placeholders
+ *
+ * The operator has confirmed, in writing, that there is no registered business
+ * behind SAVO and no ODPC registration number. A `TODO_` chip saying "not yet
+ * set" would imply a number exists and is merely missing from this file — which
+ * is a different, and false, statement. The accurate answer is the one a reader
+ * (and a Google reviewer) needs: there is no such registration, so none is
+ * printed. Whether Kenyan law *requires* either registration is a legal question
+ * this codebase does not answer; the privacy page says so out loud instead of
+ * implying an exemption.
  */
 export const BUSINESS_DETAILS: BusinessDetails = {
   legalName: "Abdirahman Hilowle Adan",
@@ -81,10 +92,20 @@ export const BUSINESS_DETAILS: BusinessDetails = {
   contactEmail: "mahircade341@gmail.com",
   supportEmail: "mahircade341@gmail.com",
   postalAddress: "PRHR+J24, Chai Road Heights, Mweni Rd, Nairobi, Kenya",
-  registrationNumber: "TODO_registration_number",
-  dataProtectionRegistration: "TODO_oprc_registration_number",
+  registrationNumber: "None — SAVO is run by an individual, not a registered business.",
+  dataProtectionRegistration:
+    "None — SAVO has not been registered with the Office of the Data Protection Commissioner.",
   physicalAddress: "PRHR+J24, Chai Road Heights, Mweni Rd, Nairobi, Kenya",
 };
+
+/**
+ * True when neither registration exists. The privacy page uses this to state
+ * the position in words rather than printing "not yet set" beside a number that
+ * was never issued.
+ */
+export const NO_REGISTRATIONS =
+  BUSINESS_DETAILS.registrationNumber.startsWith("None") &&
+  BUSINESS_DETAILS.dataProtectionRegistration.startsWith("None");
 
 export function isPlaceholder(value: string): boolean {
   return value.startsWith("TODO_");
@@ -232,6 +253,12 @@ export interface DataInventoryRow {
 
 export const PERSONAL_DATA_INVENTORY: DataInventoryRow[] = [
   {
+    what: "Your Google account details, if you sign in with Google",
+    why: "Google supplies your account identifier, email address, name and a profile-picture link so the sign-in can create or find your account without a password. The next section lists exactly what is kept.",
+    who: "You. Your name is visible to the other people in a shop you join.",
+    retention: "Until you delete your account.",
+  },
+  {
     what: "Your name and email address",
     why: "They are your sign-in. Your email is where a password reset goes.",
     who: "You, and the other people in your shop (they can see your name).",
@@ -289,8 +316,77 @@ export const PERSONAL_DATA_INVENTORY: DataInventoryRow[] = [
   },
 ];
 
+/**
+ * Exactly what Google Sign-In hands SAVO, in the order it is worth explaining.
+ *
+ * Each row is checked against the implementation, not against Google's
+ * documentation:
+ *
+ *   - the token is exchanged with `signInWithIdToken` in
+ *     `src/services/auth.service.ts`, so Supabase — not a SAVO server — reads it;
+ *   - Supabase keeps the address, the provider identifier and the token's
+ *     profile claims on the account (`auth.users`, `auth.identities`);
+ *   - `handle_new_user()` in the first migration copies `full_name` into
+ *     `public.profiles`, which is the only Google value SAVO itself reads;
+ *   - `profiles.avatar_url` exists but nothing writes or reads it, so the
+ *     picture URL stays in Supabase's account metadata, unused.
+ *
+ * If a scope is ever widened beyond `openid email profile`, this table is the
+ * first thing that has to change — before the code that widens it ships.
+ */
+export interface GoogleDataRow {
+  received: string;
+  why: string;
+  stored: string;
+}
+
+export const GOOGLE_SIGN_IN_DATA: GoogleDataRow[] = [
+  {
+    received: "Your Google account identifier",
+    why: "A number that identifies your Google account. It is how the sign-in service knows that the same Google account is signing in again, without relying on the email address alone.",
+    stored:
+      "In the sign-in record the authentication service (Supabase) holds. No SAVO screen displays it.",
+  },
+  {
+    received: "Your email address",
+    why: "It is the account name in SAVO, the address your shop's messages are tied to, and — if you add a password later — where a reset link goes.",
+    stored: "In the sign-in record the authentication service holds, and shown to you in Settings.",
+  },
+  {
+    received: "Whether Google has verified that address",
+    why: "So an address cannot be claimed by someone who has not proved they control it.",
+    stored: "In the sign-in record the authentication service holds.",
+  },
+  {
+    received: "Your name",
+    why: "It fills in the name on your SAVO profile, and it is the name your shop sees on the sales, refunds and stock movements you record. You can change it in Settings › Profile.",
+    stored:
+      "Your SAVO profile (the `profiles.full_name` column, written once by the database when the account is created) and the sign-in record.",
+  },
+  {
+    received: "A link to your Google profile picture",
+    why: "Google includes it with the sign-in. SAVO does not display it, does not copy it into your profile, and has no use for it.",
+    stored:
+      "Only in the account metadata the authentication service holds, where SAVO never reads it.",
+  },
+  {
+    received: "The language of your Google account",
+    why: "Google includes it with the sign-in. SAVO does not use it; the interface language does not come from Google.",
+    stored: "Only in the account metadata the authentication service holds.",
+  },
+];
+
+/** What Google Sign-In never sends, stated so a reader does not have to guess. */
+export const GOOGLE_NEVER_RECEIVED: string[] = [
+  "Your Google password. Google never sends it, and SAVO never asks for it.",
+  "Your contacts, your Gmail, your Drive, Calendar, Photos or any other Google content.",
+  "Your Google activity, your location history, or anything you did while signed in to Google.",
+  "Access to act on your Google account. SAVO cannot post, send or read anything there.",
+];
+
 /** What SAVO deliberately does *not* collect. Rendered on the privacy page. */
 export const NOT_COLLECTED: string[] = [
+  "No Google password, contacts, Gmail, Drive, Calendar or Photos — Google Sign-In asks only for your name, email address and profile picture.",
   "No advertising or cross-site tracking pixels.",
   "No analytics SDK, no behavioural profiling, no session recording.",
   "No advertising cookies and no third-party cookies of any kind.",
@@ -316,10 +412,10 @@ export const PROCESSORS: ProcessorRow[] = [
     where: "Servers operated by Supabase. Choose the region closest to Kenya at signup.",
   },
   {
-    name: "Google Fonts",
-    role: "Web font delivery (Fraunces and Manrope)",
+    name: "Google",
+    role: "Sign-In with Google, and web font delivery (Fraunces and Manrope)",
     whatItSees:
-      "Your IP address and browser, as any web server does when it serves a file. Nothing you typed.",
+      "For sign-in: the request from your browser and the account you choose, and it sends SAVO the details listed under Google Sign-In above — never your password. For fonts: your IP address and browser, as any web server sees when it serves a file.",
     where: "Google's servers.",
   },
   {

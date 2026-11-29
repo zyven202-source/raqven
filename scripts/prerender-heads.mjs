@@ -193,7 +193,7 @@ const PAGE_BODY = {
   },
   "/legal/privacy": {
     h1: "Privacy policy",
-    lead: `${tradingName} is published by ${legalName}. This page says what ${tradingName} collects, why it holds it, and what a shop and its customers can ask for. The policy below is the authoritative text.`,
+    lead: `${tradingName} is published by ${legalName}, an individual trading as ${tradingName} — not a registered company. This page says what ${tradingName} collects, why it holds it, what Google sends when you sign in with Google, and what a shop and its customers can ask for. The policy below is the authoritative text.`,
     /*
       The crawlable copy carries the account-deletion routes on purpose.
       Google Play's Data safety form points at `/legal/privacy#delete-my-account`,
@@ -202,6 +202,8 @@ const PAGE_BODY = {
       address is read from `src/config/legal.ts` below, so it cannot drift.
     */
     points: [
+      "Signing in with Google sends SAVO your name, email address and a profile-picture link. SAVO keeps the name and address on your account for sign-in and for attributing the work you record; it never receives your Google password, your contacts or anything else from your Google account.",
+      "No analytics or advertising code runs on SAVO, no tracking cookies are set, and data is shared only with the service providers the policy names.",
       "To delete an account in the app: sign in, open Settings, then Data & privacy, then Delete my account.",
       `To delete an account without the app: email ${supportEmail} from the address on the account, with the subject Delete my account.`,
       "An account that still owns a shop cannot be deleted until the shop is handed over or deleted; the owner's copy of the shop's records is kept as its accounting history.",
