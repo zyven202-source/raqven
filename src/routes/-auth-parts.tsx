@@ -214,7 +214,6 @@ export function GoogleSignInButton({
     if (!container) return;
     let disposed = false;
     let observer: ResizeObserver | null = null;
-    let unmountGoogle: (() => void) | null = null;
     setPhase("loading");
 
     void (async () => {
@@ -226,7 +225,7 @@ export function GoogleSignInButton({
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         const measured = container.getBoundingClientRect().width;
         usedWidthRef.current = measured;
-        unmountGoogle = await mountGoogleButton(container, {
+        await mountGoogleButton(container, {
           nonce,
           width: measured > 0 ? measured : 320,
           onCredential: (response) => {
@@ -269,7 +268,6 @@ export function GoogleSignInButton({
     return () => {
       disposed = true;
       observer?.disconnect();
-      unmountGoogle?.();
       container.innerHTML = "";
       container.style.height = "";
     };

@@ -49,7 +49,9 @@ screen** (now labelled *Google Auth Platform*) and **Credentials**.
 
 1. **Branding** — *Google Auth Platform → Branding*. These are the exact values,
    and they are the only place SAVO's name and links appear on Google's own
-   screen. See section 2a for what each field does.
+   screen. See section 2a for what each field does, and
+   [`docs/google-branding-steps.md`](google-branding-steps.md) for the
+   click-by-click walkthrough and its verification step.
 
    | Field | Value |
    | --- | --- |
