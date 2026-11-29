@@ -47,3 +47,4 @@ supabase/.temp/
 
 # Local screenshots and scratch output from verification runs.
 artifacts/
+/freebuff-sites-build/
