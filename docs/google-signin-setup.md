@@ -25,13 +25,35 @@ repository cannot perform it and does not pretend it has.
 | Legacy redirect route | `https://savo.freebuff.page/auth/callback` | kept for browsers already mid-redirect when this shipped; the new flow never navigates to it |
 | Auth `site_url` | `https://savo.freebuff.page` | verified, updated (was `http://localhost:3000`) |
 | Redirect allow list | `https://savo.freebuff.page/**,http://localhost:3000/**,http://127.0.0.1:3000/**` | verified, updated (was empty) |
-| Google provider enabled | **yes** (`external_google_enabled: true`, client ID `166815625645-…apps.googleusercontent.com`) | verified by API read-back |
+| Google provider enabled | **yes** (`external_google_enabled: true`, client ID `821049852701-…apps.googleusercontent.com`) | verified by API read-back |
 | Email/password provider | **yes** (`external_email_enabled: true`) | verified — Google is an addition, not a replacement |
 
 One new **public** variable is required:
 
 ```
-VITE_GOOGLE_CLIENT_ID=166815625645-8pn376p27797rj55mkndkk8t4jjeefc8.apps.googleusercontent.com
+VITE_GOOGLE_CLIENT_ID=821049852701-hdp87og9dktue0m39v3u0sevqtiaek4a.apps.googleusercontent.com
+```
+
+**This value must be the client ID of the same Google OAuth client whose ID and
+secret are saved on the Supabase Google provider — not merely a valid one.**
+Google signs the ID token for whichever client the page was initialised with,
+and `signInWithIdToken` is accepted only when that token's audience equals the
+project's configured client ID. When the two drift, Google authorises the person
+perfectly and Supabase refuses the result, and the login page says *"Google
+returned a sign-in SAVO could not verify."* That was a real production outage,
+caused by rotating the Supabase credentials without rebuilding the frontend.
+Check both values before considering a credential rotation:
+
+```bash
+# what the browser will authorise with
+curl -s https://savo.freebuff.page/version.json >/dev/null  # bundle build id
+curl -s https://savo.freebuff.page/auth/login | grep -oE 'assets/[^"]+\.js' | sort -u | \
+  while read -r c; do curl -s "https://savo.freebuff.page/$c" \
+  | grep -oE '[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com'; done | sort -u
+# what Supabase validates against
+curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+  "https://api.supabase.com/v1/projects/lbowjunrhljkntchrmjr/config/auth" \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["external_google_client_id"])'
 ```
 
 It is baked into the bundle at build time because Google Identity Services needs
@@ -201,9 +223,12 @@ sign-in for an existing account → ?redirect= target, else /onboarding
   **SHA-256 hex hash**; `signInWithIdToken` is given the **raw** value, because
   Supabase hashes the raw value itself and compares. Sending the same form to
   both sides is the bug that produces a nonce error. The project setting
-  `external_google_skip_nonce_check` stays **`false`** (verified): the check is
-  enforced, never disabled to make a broken flow work. A new nonce is generated
-  per attempt, so a spent credential cannot be replayed.
+  `external_google_skip_nonce_check` **must be `false`**, and this code is written
+  so the check passes. Note: on 30 November 2026 the live project reported it as
+  **`true`**, most likely toggled during the credential rotation below. That is a
+  weakening, not a fix, and should be turned back off once a real Google sign-in
+  has been seen to succeed with it off. A new nonce is generated per attempt, so
+  a spent credential cannot be replayed.
 - **No secret in the browser.** The client ID is public; the secret stays in
   Supabase. The credential itself is passed straight to Supabase and is never
   written to `localStorage`, `sessionStorage` or a cookie.

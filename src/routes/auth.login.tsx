@@ -134,6 +134,11 @@ function LoginPage() {
       else await navigate({ to: "/onboarding", replace: true });
     } catch (error) {
       setGoogleBusy(false);
+      // The person sees one plain sentence; the operator gets the real reason.
+      // Supabase's text never contains the credential itself, only the rule that
+      // rejected it (audience, nonce, provider disabled), which is exactly what
+      // makes a configuration drift diagnosable from the browser console.
+      console.error("[auth] Google sign-in was refused:", error);
       const message = describeAuthFailure(error);
       setGoogleError(message);
       toast.error(message, { duration: 8000 });
