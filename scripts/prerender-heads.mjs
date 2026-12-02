@@ -188,7 +188,7 @@ const PAGE_BODY = {
     lead: "The guest preview walks through the shop workspace — today's numbers, the till, the stock ledger, sales, customer balances and a week of takings — using a sample shop that belongs to nobody.",
     points: [
       "No account is created and nothing is saved",
-      "No request is made to SAVO's database from the preview",
+      "The preview reads no shop's records and writes none",
       "Recording a sale or reading a real shop requires signing in",
     ],
   },

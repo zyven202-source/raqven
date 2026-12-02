@@ -111,8 +111,9 @@ function GuestPreviewPage() {
           </p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
             This demo shop is not a real business, nothing you type or tap is saved, and reloading
-            the page starts the sample again. Sign in to work on your own shop — your real records
-            are never shown here.
+            the page starts the sample again. The preview reads no shop&rsquo;s records and writes
+            none; only the site&rsquo;s anonymous page analytics run here, as on every public page.
+            Sign in to work on your own shop.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
@@ -570,7 +571,7 @@ function GuestBoundaryNote() {
       </p>
       <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-muted-foreground">
         <li>• Look through the workspace with this sample shop — no account needed.</li>
-        <li>• Nothing is saved, and no request is made to SAVO&rsquo;s database from this page.</li>
+        <li>• Nothing is saved, and no shop&rsquo;s records are read or written by the preview.</li>
         <li>
           • Recording a sale, changing stock, opening a real shop or reading a business&rsquo;s
           records all require signing in.
