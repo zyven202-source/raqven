@@ -9,7 +9,10 @@
 | `scripts/publish-release.mjs` | `bun run release:publish` | Refuses to publish unless `/version.json` on production reports the commit in this checkout, then derives the note from git. |
 | `scripts/generate-release-notes.mjs` | part of `bun run build` | Reads the published releases and writes `dist/release-notes.json` plus a crawlable `dist/release-notes.html`. |
 | `/release-notes` | public page | Renders the same list; linked from the footer, the sitemap and the bell. |
-| Bell | app header | Release notifications arrive as `kind = 'release'` and link to `/release-notes`. |
+| Bell | app header and `/dashboard` | Release notifications arrive as `kind = 'release'` and link to `/release-notes`. |
+| `/admin/releases` | platform console | The app's release publisher: records a release and fans the announcement out, or sends a one-off announcement to every account. Every call re-checks `app.platform_admins`. |
+| `savo_fanout_notification()` | `20261202140000_savo_notification_fanout.sql` | Admin/service-role fan-out for system and account messages: one row per existing account, deduplicated by `fanout:<key>`; refuses the `release` kind and off-site links. |
+| `savo_recent_fanouts()` | same migration | Delivery history grouped from the rows themselves, so the console cannot report an announcement the bell did not receive. |
 
 ## The release procedure
 
@@ -33,6 +36,30 @@
    the new entry. (The bell already shows it from the database at this point;
    the static page catches up on the next build.)
 
+## Publishing from the platform console
+
+A platform admin can do the same thing without shell access: open the platform
+sheet in the shop bar → **Releases and announcements**, or go to
+`/admin/releases`.
+
+- **Publish a release.** Version, title, summary, and one bullet per line for
+  additions and fixes. The same `savo_publish_release` function is called, so the
+  rules are identical: the version is unique, a second publish of the same
+  version is a no-op, and each account gets exactly one `release` notification.
+  The version field is pre-filled with the running build id. The public
+  `/release-notes` page catches up on the next build; the bell shows the note
+  immediately.
+- **Send an announcement.** One message to every existing account, `kind`
+  `system` or `account`, optional internal link. The form shows the real
+  recipient count from `savo_notification_audience_size()` before sending, and
+  mints a dedupe key per attempt so a double click or a retried request delivers
+  once. Announcements are deliberately limited to `everywhere`; a release must
+  go through the release publisher so it carries its version.
+
+Both forms are drawn only after `is_platform_admin()` says yes, and the RPCs
+re-check it — the page hiding is convenience, the refusal is in PostgreSQL.
+A normal account calling either function gets SQLSTATE `42501`.
+
 ## What is automatic, and what is not
 
 - **Automatic:** the note's content. `release:publish` reads the commit subjects
@@ -53,3 +80,13 @@
 If a post-deploy hook becomes available, it should run exactly
 `bun run release:publish` with `SUPABASE_SERVICE_ROLE_KEY` set. Everything else is
 already idempotent and verification-gated.
+
+**Fan-out cost.** A release or announcement inserts one row per account (plus
+one per account for the release itself), so a send to 405 accounts writes 405
+rows. That is intentional: the bell is a per-person read, and a shared "everyone"
+row would need a second read policy that could leak other people's read state.
+
+**Verifying without spamming.** `supabase/tests/notification_fanout.sql` runs the
+whole fan-out inside one transaction and rolls back, so it proves the permission
+refusals, the dedupe behaviour and the recipient view without leaving a single
+notification behind.

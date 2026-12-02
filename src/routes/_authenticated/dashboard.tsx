@@ -3,6 +3,7 @@ import { ArrowRight, Plus, ShoppingBag, Store } from "lucide-react";
 import { toast } from "sonner";
 
 import { CreateShopDialog } from "@/components/app/CreateShopDialog";
+import { NotificationBell } from "@/components/app/NotificationBell";
 import { JoinShopSheet } from "@/components/app/JoinShopSheet";
 import { BecomeSellerDialog } from "@/components/marketlink/BecomeSellerDialog";
 import { ErrorState, LoadingState, PageContainer } from "@/components/app/AppChrome";
@@ -76,14 +77,23 @@ function DashboardPage() {
       <header className="border-b border-[var(--brand-line)] bg-[var(--brand-raised)]">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-3.5">
           <Logo />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-[var(--cream)]/80 hover:text-[var(--cream)]"
-            onClick={() => void handleSignOut()}
-          >
-            Sign out
-          </Button>
+          <div className="flex items-center gap-1">
+            {/* The hub had no bell: an account message or a release note was only
+                visible after opening a shop. It belongs here too, because this is
+                the one screen every signed-in account definitely sees. */}
+            <NotificationBell
+              enabled={Boolean(user)}
+              className="text-[var(--cream)]/80 hover:text-[var(--cream)]"
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-[var(--cream)]/80 hover:text-[var(--cream)]"
+              onClick={() => void handleSignOut()}
+            >
+              Sign out
+            </Button>
+          </div>
         </div>
       </header>
 

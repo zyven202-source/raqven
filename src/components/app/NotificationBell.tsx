@@ -72,7 +72,14 @@ function relativeTime(value: string): string {
   return formatter.format(Math.round(seconds / chosen[1]), chosen[0]);
 }
 
-export function NotificationBell({ enabled }: { enabled: boolean }) {
+export function NotificationBell({
+  enabled,
+  className,
+}: {
+  enabled: boolean;
+  /** Lets a dark header (the workspace hub) keep its own text colour. */
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const counts = useUnreadNotifications(enabled);
   const unread = counts.data ?? 0;
@@ -82,7 +89,10 @@ export function NotificationBell({ enabled }: { enabled: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors active:bg-sunken"
+        className={cn(
+          "relative grid size-10 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors active:bg-sunken",
+          className,
+        )}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
       >
         <Bell className="size-5" aria-hidden />

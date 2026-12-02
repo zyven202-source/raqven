@@ -1,6 +1,6 @@
 import { Link, Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ShieldAlert, Sparkles, Store } from "lucide-react";
+import { Check, ChevronDown, Megaphone, ShieldAlert, Sparkles, Store } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -260,6 +260,23 @@ function ShopBar({
                       <span className="block truncate text-sm font-medium">SAVO AI</span>
                       <span className="block text-xs text-muted-foreground">
                         Provider status, usage and approved help text
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/admin/releases"
+                    onClick={() => setOpen(false)}
+                    className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-sunken"
+                  >
+                    <Megaphone className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        Releases and announcements
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        Publish a release or message every account
                       </span>
                     </span>
                   </Link>
