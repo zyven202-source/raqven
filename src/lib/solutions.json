@@ -1,0 +1,286 @@
+{
+  "pages": [
+    {
+      "slug": "inventory-management",
+      "navLabel": "Inventory management",
+      "metaTitle": "Inventory management software for small shops — SAVO",
+      "metaDescription": "Track every product, receive stock by scanning, and see why each unit moved. SAVO's stock ledger is built for small shops that need the shelf to agree with the books.",
+      "eyebrow": "Inventory management",
+      "h1": "Know what is on the shelf, and why.",
+      "lead": "SAVO keeps stock as a ledger rather than a number you overwrite. Every unit that moves is recorded with a reason — sold, received, counted, returned — so a disagreement with the shelf can be traced instead of argued about.",
+      "keywords": [
+        "inventory management software",
+        "stock management for small shops",
+        "stock ledger",
+        "receive stock by barcode",
+        "low stock alerts"
+      ],
+      "sections": [
+        {
+          "heading": "Receive a delivery without counting it twice",
+          "body": "Scan the boxes as they come off the vehicle. Each scan is a movement against that product, so the shelf, the ledger and the day's takings all describe the same delivery. A shop that receives stock this way stops keeping a delivery note in a drawer as its only record.",
+          "points": [
+            "Scan or search to receive stock",
+            "Each delivery is dated and attributed to the person who recorded it",
+            "The movement history for a product reads in order"
+          ]
+        },
+        {
+          "heading": "Low stock surfaces before it costs a sale",
+          "body": "Products below a level you set appear on the home screen and in the restock list. SAVO does not guess demand and does not order from a supplier — reordering stays a decision the shop makes. What it does is make sure the decision is made before the shelf is empty.",
+          "points": [
+            "Low and out-of-stock products grouped together",
+            "Stock value per product and for the shop",
+            "A count corrects the ledger without erasing it"
+          ]
+        },
+        {
+          "heading": "One shop's stock is unreachable from another",
+          "body": "Inventory is a shop-owned table. Every row carries the shop it belongs to and PostgreSQL row-level security decides who may read it, based on membership of that shop. Hiding a screen is not how access is controlled; the query itself is refused.",
+          "points": [
+            "Owner and employee roles with real boundaries",
+            "Another business's stock cannot be queried",
+            "Every movement records who made it"
+          ]
+        }
+      ],
+      "honest": "SAVO does not forecast demand, automate supplier orders or run stock counts for you. It records what happened, accurately, and shows you where the gaps are.",
+      "related": ["point-of-sale", "business-reports"]
+    },
+    {
+      "slug": "point-of-sale",
+      "navLabel": "Point of sale",
+      "metaTitle": "Point of sale system for retail shops — SAVO POS",
+      "metaDescription": "A retail POS for the counter: scan a barcode, take cash, card, mobile money or credit, and print a receipt — with stock and customer balances updated in the same sale.",
+      "eyebrow": "Point of sale",
+      "h1": "A till that keeps the books while it sells.",
+      "lead": "One screen for the queue: search or scan, choose how the customer is paying, and the sale is written once — stock deducted, receipt produced, and the customer's balance updated if it was credit.",
+      "keywords": [
+        "point of sale system",
+        "retail POS",
+        "POS for small business",
+        "barcode scanning till",
+        "mobile money payment record"
+      ],
+      "sections": [
+        {
+          "heading": "Four ways to pay, one record",
+          "body": "Cash, card, mobile money and credit are all recorded on the same sale. Mobile money is stored as a payment method with the amount and the time — SAVO does not move money or confirm a transfer with a network, and it never pretends to have received a payment it did not see.",
+          "points": [
+            "Cash, card, mobile money and credit on the same screen",
+            "Change calculated from the amount tendered",
+            "A credit sale becomes a customer balance, not a note in a book"
+          ]
+        },
+        {
+          "heading": "A double tap cannot create a second sale",
+          "body": "Weak connections and quick thumbs both cause duplicate taps. Each sale carries an idempotency key, so a repeated submission is recognised and ignored rather than filed as a second sale. The till can be used on a phone at the counter without that risk being the shopkeeper's problem.",
+          "points": [
+            "Duplicate submissions rejected by the database",
+            "The receipt reprints from the original sale",
+            "Refunds are deliberate: reviewed, then confirmed"
+          ]
+        },
+        {
+          "heading": "The receipt carries the shop's name",
+          "body": "The shop's logo, name and receipt details are set once in Settings, previewed there, and printed or shared from the sale itself. A customer who is given a receipt with the shop's name on it can come back to the same record.",
+          "points": [
+            "Logo and shop name on every receipt",
+            "Print or share from the sale record",
+            "Receipt settings in one place, not scattered"
+          ]
+        }
+      ],
+      "honest": "SAVO is not a card terminal and does not process payments. It records how a customer paid, which is what the shop's books need.",
+      "related": ["sales-tracking", "inventory-management"]
+    },
+    {
+      "slug": "sales-tracking",
+      "navLabel": "Sales tracking",
+      "metaTitle": "Sales tracking app for shops — every sale, findable",
+      "metaDescription": "Search a day, a payment method or a customer and open the sale itself: items, quantities, amounts, timestamps and refunds. Sales tracking that keeps its own record.",
+      "eyebrow": "Sales tracking",
+      "h1": "Every sale, findable later.",
+      "lead": "The value of a sales record is what it can answer a week later: what was sold, for how much, by whom, and what happened to it afterwards. SAVO keeps the sale, not just the total.",
+      "keywords": [
+        "sales tracking app",
+        "sales history for small business",
+        "daily takings record",
+        "transaction log retail",
+        "refund tracking"
+      ],
+      "sections": [
+        {
+          "heading": "The sale is the record",
+          "body": "A total on its own cannot be checked. Each transaction keeps its line items, quantities, prices, payment method and timestamp, so a question about one entry is answered by opening it rather than by reconstructing it from memory.",
+          "points": [
+            "Open any sale and read its lines",
+            "Filter by day, payment method or customer",
+            "Totals that agree with the list beneath them"
+          ]
+        },
+        {
+          "heading": "Refunds reverse a specific sale",
+          "body": "A refund is not a general adjustment tool. It names the sale it reverses, is reviewed before it is confirmed, and is logged as its own event — so the day's takings show both what came in and what was returned, and the reason is on the record.",
+          "points": [
+            "Refunds tied to the original sale",
+            "Confirmed deliberately, never silently",
+            "Every refund appears in the activity log"
+          ]
+        },
+        {
+          "heading": "What staff sold, and what you sold",
+          "body": "A sale records who took it. An owner can see the day through the shop's own numbers; an employee sees the sales they need to do the job at the counter. That split is enforced by the database, not by hiding a menu item.",
+          "points": [
+            "Attribution on every transaction",
+            "Role-based visibility enforced in PostgreSQL",
+            "Receipts reprint from the sale itself"
+          ]
+        }
+      ],
+      "honest": "SAVO does not reconcile card settlements or bank deposits. It records the payment method the shop chose and leaves the bank statement to the bank.",
+      "related": ["point-of-sale", "business-reports"]
+    },
+    {
+      "slug": "expense-management",
+      "navLabel": "Expense tracking",
+      "metaTitle": "Expense tracking for retail shops — SAVO",
+      "metaDescription": "Record rent, transport, packaging and stock purchases beside the day's takings, so a period's result is worked out honestly rather than from revenue alone.",
+      "eyebrow": "Expense tracking",
+      "h1": "What went out, next to what came in.",
+      "lead": "Revenue is not profit. SAVO records the shop's spending in the same period as its takings, so the number an owner reads at the end of the week reflects both sides of the day.",
+      "keywords": [
+        "expense tracking for retail",
+        "small business expense records",
+        "shop spending log",
+        "profit and loss for a duka",
+        "business expense categories"
+      ],
+      "sections": [
+        {
+          "heading": "Categories that match how a shop spends",
+          "body": "Stock purchases, rent, transport, packaging, utilities, wages. The list is short on purpose — a category nobody uses is a dropdown that makes recording slower. Each expense keeps its amount, date, category and note.",
+          "points": [
+            "Record an expense in a few taps",
+            "Edits and deletions keep the original in the activity log",
+            "Totals per period, beside sales"
+          ]
+        },
+        {
+          "heading": "A period result that includes both sides",
+          "body": "Reports show takings and expenses over the same dates, so a strong week with a large delivery is not mistaken for a strong week of profit. Where the cost of goods is not recorded, SAVO does not invent a margin.",
+          "points": [
+            "One period selector for the whole workspace",
+            "Expenses counted in the period they were recorded",
+            "CSV export for the accountant"
+          ]
+        },
+        {
+          "heading": "Recorded by the people who spend it",
+          "body": "An employee can record an expense at the counter without being able to read the owner's reports or change a price. The permission is a database rule, so the small daily record and the owner's full picture stay separate.",
+          "points": [
+            "Staff can record without seeing everything",
+            "Owner reports stay owner-only",
+            "Every entry attributed and timestamped"
+          ]
+        }
+      ],
+      "honest": "SAVO is not an accounting package. It does not file tax returns, manage payroll or calculate depreciation — it keeps the record an accountant can work from.",
+      "related": ["business-reports", "sales-tracking"]
+    },
+    {
+      "slug": "debtor-management",
+      "navLabel": "Customer credit",
+      "metaTitle": "Customer credit ledger for shops — SAVO debtors book",
+      "metaDescription": "A credit sale becomes a customer balance, not a line in a notebook. Track part payments, repayments, balances and how long each debt has been open.",
+      "eyebrow": "Customer credit",
+      "h1": "Credit that stays attached to the sale that created it.",
+      "lead": "Selling on credit is normal in retail, and remembering who owes what is where the money quietly disappears. SAVO turns a credit sale into a customer balance with a history you can read.",
+      "keywords": [
+        "customer credit ledger",
+        "debtors book for small business",
+        "track customer debts",
+        "part payment tracking",
+        "who owes me money app"
+      ],
+      "sections": [
+        {
+          "heading": "Part payments, not settled-or-not",
+          "body": "A customer who pays half today and half next week is the ordinary case. Each payment is recorded with its date and amount, and the balance moves with it, so the ledger shows how the debt was paid down rather than only whether it is gone.",
+          "points": [
+            "Balances that update with each payment",
+            "Full payment history per customer",
+            "The oldest open balance is visible"
+          ]
+        },
+        {
+          "heading": "A reminder prepared from the record",
+          "body": "A reminder message is written from the customer's own balance and opens in WhatsApp, ready to send. SAVO cannot know whether it was sent or read, and it says so — the record of the debt is what it can be trusted for.",
+          "points": [
+            "Message prepared with the actual balance",
+            "No claim that a message was delivered",
+            "Payment recorded when it arrives"
+          ]
+        },
+        {
+          "heading": "The credit sale is still a sale",
+          "body": "A credit sale deducts stock and appears in the day's takings, with the customer's balance updated at the same time. It is one event, recorded once, visible from both the sales list and the customer's account.",
+          "points": [
+            "Stock and balance updated together",
+            "Customer accounts tied to real sales",
+            "Refunds and repayments both logged"
+          ]
+        }
+      ],
+      "honest": "SAVO does not send SMS, chase customers automatically or assess credit risk. It keeps an accurate ledger of what was sold on credit and what has been paid.",
+      "related": ["sales-tracking", "business-reports"]
+    },
+    {
+      "slug": "business-reports",
+      "navLabel": "Business reports",
+      "metaTitle": "Retail reports and shop analytics — SAVO",
+      "metaDescription": "Takings, product performance, expenses and stock over any period, with a CSV export that carries exactly the rows on screen. Reports that can be checked.",
+      "eyebrow": "Business reports",
+      "h1": "The period you choose, in figures you can check.",
+      "lead": "A report is only useful if its numbers can be traced back to the sales and stock movements behind them. SAVO reports over the dates you choose and exports exactly what you are reading.",
+      "keywords": [
+        "retail reports",
+        "sales reports for small business",
+        "shop analytics",
+        "CSV export sales data",
+        "daily takings report"
+      ],
+      "sections": [
+        {
+          "heading": "One period, every screen",
+          "body": "Choose today, this week, this month or a range. The overview, the sales list and the reports all read the same window, so two screens open at once cannot be describing different periods by accident.",
+          "points": [
+            "Preset and custom date ranges",
+            "The period is shown on every figure",
+            "Comparisons only when both periods have data"
+          ]
+        },
+        {
+          "heading": "Charts only where the data supports them",
+          "body": "A bar chart of a week with two trading days is not a trend. SAVO draws the chart the rows justify and shows an empty period as empty, rather than smoothing a gap into a line that reads like growth.",
+          "points": [
+            "Takings by day over the chosen window",
+            "Product performance from real line items",
+            "Expenses beside sales, not netted silently"
+          ]
+        },
+        {
+          "heading": "A CSV that matches the screen",
+          "body": "The export carries the rows on screen and the columns they are shown in, so a figure quoted in a meeting can be found in the file. It opens in a spreadsheet without a conversion step.",
+          "points": [
+            "Export the current period",
+            "Same rows, same columns",
+            "Useful for an accountant or a loan application"
+          ]
+        }
+      ],
+      "honest": "SAVO does not build forecasts, benchmark your shop against other businesses, or claim a trend from too little data.",
+      "related": ["sales-tracking", "expense-management"]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { Eye } from "lucide-react";
 import { toast } from "sonner";
 
 import { Field, PasswordField } from "@/components/app/fields";
@@ -225,6 +226,26 @@ function LoginPage() {
         ) : null}
 
         <SubmitButton busy={busy} label="Sign in" busyLabel="Signing in…" />
+
+        {/*
+          A way in that costs nothing and asks for nothing. It opens the guest
+          preview, which runs on sample data in the page and makes no request to
+          SAVO's database — so nobody can mistake a demo for their own shop, and
+          no account is created just to look around.
+        */}
+        <div className="pt-1">
+          <Link
+            to="/guest"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-border bg-card text-[0.9375rem] font-medium text-ink transition-colors hover:bg-sunken"
+          >
+            <Eye className="size-4" aria-hidden />
+            Continue as Guest
+          </Link>
+          <p className="mt-2 text-center text-xs leading-relaxed text-muted-foreground">
+            Explore the workspace with a sample shop. Nothing is saved, and no real business records
+            are shown.
+          </p>
+        </div>
 
         <p className="text-center text-xs leading-relaxed text-muted-foreground">
           Your Google account signs you in to the same SAVO account as your email — a shop you own

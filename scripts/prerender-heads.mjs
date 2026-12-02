@@ -51,6 +51,7 @@ function fail(message) {
 
 /** Routes that build their head with `pageMeta()` and must ship their own. */
 const ROUTE_FILES = [
+  "src/routes/guest.tsx",
   "src/routes/market.tsx",
   "src/routes/features.tsx",
   "src/routes/about.tsx",
@@ -180,6 +181,15 @@ const PAGE_BODY = {
       "In-app assistant for everyday questions",
       "Guides for sales, stock receiving and debtors",
       "A direct way to reach support",
+    ],
+  },
+  "/guest": {
+    h1: "Try SAVO with a sample shop",
+    lead: "The guest preview walks through the shop workspace — today's numbers, the till, the stock ledger, sales, customer balances and a week of takings — using a sample shop that belongs to nobody.",
+    points: [
+      "No account is created and nothing is saved",
+      "No request is made to SAVO's database from the preview",
+      "Recording a sale or reading a real shop requires signing in",
     ],
   },
   "/market": {

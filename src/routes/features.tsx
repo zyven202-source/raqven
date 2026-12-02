@@ -15,6 +15,7 @@ import {
 import { ClosingCta } from "@/components/marketing/Scene";
 import { PageHero, SiteShell } from "@/components/marketing/SiteShell";
 import { pageMeta } from "@/lib/seo";
+import { SOLUTIONS, solutionPath } from "@/lib/solutions";
 
 export const Route = createFileRoute("/features")({
   head: () =>
@@ -322,6 +323,43 @@ function FeaturesPage() {
           </section>
         ))}
       </div>
+
+      {/*
+        One link per job, so the solution pages are reachable from a page a
+        crawler already knows — and a reader who wants the detail on a single
+        part of the counter can go straight to it.
+      */}
+      <section className="border-t border-border bg-background">
+        <div className="mx-auto w-full max-w-6xl px-5 py-14">
+          <h2 className="font-display text-[1.5rem] leading-tight text-cream sm:text-[1.75rem]">
+            Read one job at a time
+          </h2>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+            Each page below takes one part of running a shop and explains exactly how SAVO handles
+            it, including what it deliberately does not do.
+          </p>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {SOLUTIONS.map((solution) => (
+              <Link
+                key={solution.slug}
+                to={solutionPath(solution.slug)}
+                className="group rounded-xl border border-border bg-card p-4 transition-colors hover:border-ink/25"
+              >
+                <p className="flex items-center justify-between gap-2 font-medium text-ink">
+                  {solution.navLabel}
+                  <ArrowRight
+                    className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                    aria-hidden
+                  />
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {solution.metaDescription}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       <section className="border-t border-border bg-sunken">
         <div className="mx-auto w-full max-w-6xl px-5 py-14">

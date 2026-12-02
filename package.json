@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build && rm -rf dist/server && node scripts/prerender-heads.mjs && node scripts/generate-market-seo.mjs && node scripts/write-build-info.mjs && node scripts/prune-studio-wasm.mjs",
+    "build": "vite build && rm -rf dist/server && node scripts/prerender-heads.mjs && node scripts/prerender-solutions.mjs && node scripts/generate-market-seo.mjs && node scripts/generate-release-notes.mjs && node scripts/write-build-info.mjs && node scripts/prune-studio-wasm.mjs",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "routes:generate": "tsr generate",
+    "release:notes": "node scripts/generate-release-notes.mjs",
+    "release:publish": "node scripts/publish-release.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "concepts": "node scripts/evaluate-concepts.mjs && node scripts/concept-sheet.mjs && node scripts/verify-concept-sheet.mjs",

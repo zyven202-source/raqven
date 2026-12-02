@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 const NAV_LINKS = [
   { to: "/market", label: "Marketplace" },
   { to: "/features", label: "Features" },
+  { to: "/solutions", label: "Solutions" },
   { to: "/pricing", label: "Pricing" },
   { to: "/about", label: "About" },
   { to: "/support", label: "Support" },
@@ -231,7 +232,10 @@ export function SiteFooter() {
             links={[
               { to: "/market", label: "Marketplace" },
               { to: "/features", label: "Features" },
+              { to: "/solutions", label: "Solutions" },
               { to: "/pricing", label: "Pricing" },
+              { to: "/release-notes", label: "Release notes" },
+              { to: "/guest", label: "Guest preview" },
               { to: "/auth/signup", label: "Open your shop" },
               { to: "/auth/login", label: "Sign in" },
             ]}

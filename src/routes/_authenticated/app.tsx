@@ -10,6 +10,7 @@ import { FloatingNav } from "@/components/app/FloatingNav";
 import { SwipeArea } from "@/components/app/SwipeArea";
 import { JoinShopSheet } from "@/components/app/JoinShopSheet";
 import { LoadingState } from "@/components/app/AppChrome";
+import { NotificationBell } from "@/components/app/NotificationBell";
 import { Logo } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -184,6 +185,11 @@ function ShopBar({
         </span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
       </button>
+
+      {/* Everything addressed to this person: order requests, order updates,
+          account messages and release notes. The count comes from the database,
+          so the badge cannot disagree with the list behind it. */}
+      <NotificationBell enabled />
 
       {/* The connectivity/sync pill — same footprint in every state, so the
           shop bar never jumps as the network changes. */}

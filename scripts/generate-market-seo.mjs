@@ -183,6 +183,19 @@ const staticPaths = [
   "/legal/refunds",
 ];
 
+/*
+ * The solution pages and the release notes are public pages too, and this
+ * script is the one that ships `dist/sitemap.xml`. They are read from the same
+ * content file the pages and `prerender-solutions.mjs` use, so adding a
+ * solution cannot leave the sitemap one page behind.
+ */
+const solutionPages = JSON.parse(read("src/lib/solutions.json")).pages;
+staticPaths.push(
+  "/release-notes",
+  "/solutions",
+  ...solutionPages.map((page) => `/solutions/${page.slug}`),
+);
+
 for (const shop of shops) {
   if (!shop?.slug) continue;
   const description = truncate(

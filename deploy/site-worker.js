@@ -183,6 +183,9 @@ const ENFORCED_CSP_PAGES = new Set([
 /** Public routes with a static head, kept in step with `prerender-heads.mjs`. */
 const STATIC_PAGES = new Set([
   "/auth/forgot-password",
+  "/guest",
+  "/solutions",
+  "/release-notes",
   "/auth/login",
   "/auth/reset-password",
   "/auth/signup",
@@ -213,12 +216,15 @@ const KNOWN_SEGMENTS = new Set([
   "auth",
   "dashboard",
   "features",
+  "guest",
   "legal",
   "list",
   "market",
   "onboarding",
   "pricing",
+  "release-notes",
   "shop",
+  "solutions",
   "support",
 ]);
 
@@ -291,7 +297,13 @@ export default {
         }
       }
     }
-    const wantsStatic = STATIC_PAGES.has(path) || path === "/market" || path.startsWith("/shop/");
+    // Solution pages are one static file each (`/solutions/<slug>.html`), in
+    // the same way shop and product pages are.
+    const wantsStatic =
+      STATIC_PAGES.has(path) ||
+      path === "/market" ||
+      path.startsWith("/shop/") ||
+      path.startsWith("/solutions/");
     if ((method === "GET" || method === "HEAD") && wantsStatic) {
       const page = new URL(`${path}.html`, url);
       const response = await env.ASSETS.fetch(new Request(page, request));

@@ -14,9 +14,12 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FeaturesRouteImport } from './routes/features'
+import { Route as GuestRouteImport } from './routes/guest'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketRouteImport } from './routes/market'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as ReleaseNotesRouteImport } from './routes/release-notes'
+import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -31,6 +34,7 @@ import { Route as LegalRefundsRouteImport } from './routes/legal.refunds'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as ListTokenRouteImport } from './routes/list.$token'
 import { Route as ShopSlugRouteImport } from './routes/shop.$slug'
+import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as AuthenticatedAccountListsRouteImport } from './routes/_authenticated/account.lists'
 import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
 import { Route as AuthenticatedAdminAiRouteImport } from './routes/_authenticated/admin.ai'
@@ -80,6 +84,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
   path: '/features',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuestRoute = GuestRouteImport.update({
+  id: '/guest',
+  path: '/guest',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LegalRoute = LegalRouteImport.update({
   id: '/legal',
   path: '/legal',
@@ -93,6 +102,16 @@ const MarketRoute = MarketRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReleaseNotesRoute = ReleaseNotesRouteImport.update({
+  id: '/release-notes',
+  path: '/release-notes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SolutionsRoute = SolutionsRouteImport.update({
+  id: '/solutions',
+  path: '/solutions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -164,6 +183,11 @@ const ShopSlugRoute = ShopSlugRouteImport.update({
   id: '/shop/$slug',
   path: '/shop/$slug',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => SolutionsRoute,
 } as any)
 const AuthenticatedAccountListsRoute =
   AuthenticatedAccountListsRouteImport.update({
@@ -301,9 +325,12 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRouteWithChildren
   '/features': typeof FeaturesRoute
+  '/guest': typeof GuestRoute
   '/legal': typeof LegalRouteWithChildren
   '/market': typeof MarketRoute
   '/pricing': typeof PricingRoute
+  '/release-notes': typeof ReleaseNotesRoute
+  '/solutions': typeof SolutionsRouteWithChildren
   '/support': typeof SupportRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -318,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/legal/terms': typeof LegalTermsRoute
   '/list/$token': typeof ListTokenRoute
   '/shop/$slug': typeof ShopSlugRouteWithChildren
+  '/solutions/$slug': typeof SolutionsSlugRoute
   '/account/lists': typeof AuthenticatedAccountListsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -348,9 +376,12 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRouteWithChildren
   '/features': typeof FeaturesRoute
+  '/guest': typeof GuestRoute
   '/legal': typeof LegalRouteWithChildren
   '/market': typeof MarketRoute
   '/pricing': typeof PricingRoute
+  '/release-notes': typeof ReleaseNotesRoute
+  '/solutions': typeof SolutionsRouteWithChildren
   '/support': typeof SupportRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -363,6 +394,7 @@ export interface FileRoutesByTo {
   '/legal/refunds': typeof LegalRefundsRoute
   '/legal/terms': typeof LegalTermsRoute
   '/list/$token': typeof ListTokenRoute
+  '/solutions/$slug': typeof SolutionsSlugRoute
   '/account/lists': typeof AuthenticatedAccountListsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -395,9 +427,12 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRouteWithChildren
   '/features': typeof FeaturesRoute
+  '/guest': typeof GuestRoute
   '/legal': typeof LegalRouteWithChildren
   '/market': typeof MarketRoute
   '/pricing': typeof PricingRoute
+  '/release-notes': typeof ReleaseNotesRoute
+  '/solutions': typeof SolutionsRouteWithChildren
   '/support': typeof SupportRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -412,6 +447,7 @@ export interface FileRoutesById {
   '/legal/terms': typeof LegalTermsRoute
   '/list/$token': typeof ListTokenRoute
   '/shop/$slug': typeof ShopSlugRouteWithChildren
+  '/solutions/$slug': typeof SolutionsSlugRoute
   '/_authenticated/account/lists': typeof AuthenticatedAccountListsRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -444,9 +480,12 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/features'
+    | '/guest'
     | '/legal'
     | '/market'
     | '/pricing'
+    | '/release-notes'
+    | '/solutions'
     | '/support'
     | '/app'
     | '/dashboard'
@@ -461,6 +500,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/list/$token'
     | '/shop/$slug'
+    | '/solutions/$slug'
     | '/account/lists'
     | '/account/orders'
     | '/admin/ai'
@@ -491,9 +531,12 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/features'
+    | '/guest'
     | '/legal'
     | '/market'
     | '/pricing'
+    | '/release-notes'
+    | '/solutions'
     | '/support'
     | '/dashboard'
     | '/onboarding'
@@ -506,6 +549,7 @@ export interface FileRouteTypes {
     | '/legal/refunds'
     | '/legal/terms'
     | '/list/$token'
+    | '/solutions/$slug'
     | '/account/lists'
     | '/account/orders'
     | '/admin/ai'
@@ -537,9 +581,12 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/features'
+    | '/guest'
     | '/legal'
     | '/market'
     | '/pricing'
+    | '/release-notes'
+    | '/solutions'
     | '/support'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
@@ -554,6 +601,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/list/$token'
     | '/shop/$slug'
+    | '/solutions/$slug'
     | '/_authenticated/account/lists'
     | '/_authenticated/account/orders'
     | '/_authenticated/admin/ai'
@@ -586,9 +634,12 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRouteWithChildren
   FeaturesRoute: typeof FeaturesRoute
+  GuestRoute: typeof GuestRoute
   LegalRoute: typeof LegalRouteWithChildren
   MarketRoute: typeof MarketRoute
   PricingRoute: typeof PricingRoute
+  ReleaseNotesRoute: typeof ReleaseNotesRoute
+  SolutionsRoute: typeof SolutionsRouteWithChildren
   SupportRoute: typeof SupportRoute
   ListTokenRoute: typeof ListTokenRoute
   ShopSlugRoute: typeof ShopSlugRouteWithChildren
@@ -631,6 +682,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeaturesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guest': {
+      id: '/guest'
+      path: '/guest'
+      fullPath: '/guest'
+      preLoaderRoute: typeof GuestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/legal': {
       id: '/legal'
       path: '/legal'
@@ -650,6 +708,20 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/release-notes': {
+      id: '/release-notes'
+      path: '/release-notes'
+      fullPath: '/release-notes'
+      preLoaderRoute: typeof ReleaseNotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/solutions': {
+      id: '/solutions'
+      path: '/solutions'
+      fullPath: '/solutions'
+      preLoaderRoute: typeof SolutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -749,6 +821,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/shop/$slug'
       preLoaderRoute: typeof ShopSlugRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/solutions/$slug': {
+      id: '/solutions/$slug'
+      path: '/$slug'
+      fullPath: '/solutions/$slug'
+      preLoaderRoute: typeof SolutionsSlugRouteImport
+      parentRoute: typeof SolutionsRoute
     }
     '/_authenticated/account/lists': {
       id: '/_authenticated/account/lists'
@@ -1021,6 +1100,18 @@ const LegalRouteChildren: LegalRouteChildren = {
 
 const LegalRouteWithChildren = LegalRoute._addFileChildren(LegalRouteChildren)
 
+interface SolutionsRouteChildren {
+  SolutionsSlugRoute: typeof SolutionsSlugRoute
+}
+
+const SolutionsRouteChildren: SolutionsRouteChildren = {
+  SolutionsSlugRoute: SolutionsSlugRoute,
+}
+
+const SolutionsRouteWithChildren = SolutionsRoute._addFileChildren(
+  SolutionsRouteChildren,
+)
+
 interface ShopSlugRouteChildren {
   ShopSlugIndexRoute: typeof ShopSlugIndexRoute
   ShopSlugPListingIdRoute: typeof ShopSlugPListingIdRoute
@@ -1041,9 +1132,12 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AuthRoute: AuthRouteWithChildren,
   FeaturesRoute: FeaturesRoute,
+  GuestRoute: GuestRoute,
   LegalRoute: LegalRouteWithChildren,
   MarketRoute: MarketRoute,
   PricingRoute: PricingRoute,
+  ReleaseNotesRoute: ReleaseNotesRoute,
+  SolutionsRoute: SolutionsRouteWithChildren,
   SupportRoute: SupportRoute,
   ListTokenRoute: ListTokenRoute,
   ShopSlugRoute: ShopSlugRouteWithChildren,
