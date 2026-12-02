@@ -31,7 +31,7 @@ const ICONS: Record<string, typeof Boxes> = {
   "business-reports": TrendingUp,
 };
 
-export const Route = createFileRoute("/solutions")({
+export const Route = createFileRoute("/solutions/")({
   head: () =>
     pageMeta({
       title: "Solutions — how shops use SAVO",

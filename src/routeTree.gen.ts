@@ -19,7 +19,6 @@ import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketRouteImport } from './routes/market'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ReleaseNotesRouteImport } from './routes/release-notes'
-import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -34,6 +33,7 @@ import { Route as LegalRefundsRouteImport } from './routes/legal.refunds'
 import { Route as LegalTermsRouteImport } from './routes/legal.terms'
 import { Route as ListTokenRouteImport } from './routes/list.$token'
 import { Route as ShopSlugRouteImport } from './routes/shop.$slug'
+import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as AuthenticatedAccountListsRouteImport } from './routes/_authenticated/account.lists'
 import { Route as AuthenticatedAccountOrdersRouteImport } from './routes/_authenticated/account.orders'
@@ -109,11 +109,6 @@ const ReleaseNotesRoute = ReleaseNotesRouteImport.update({
   path: '/release-notes',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SolutionsRoute = SolutionsRouteImport.update({
-  id: '/solutions',
-  path: '/solutions',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SupportRoute = SupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -184,10 +179,15 @@ const ShopSlugRoute = ShopSlugRouteImport.update({
   path: '/shop/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SolutionsIndexRoute = SolutionsIndexRouteImport.update({
+  id: '/solutions/',
+  path: '/solutions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => SolutionsRoute,
+  id: '/solutions/$slug',
+  path: '/solutions/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountListsRoute =
   AuthenticatedAccountListsRouteImport.update({
@@ -330,7 +330,6 @@ export interface FileRoutesByFullPath {
   '/market': typeof MarketRoute
   '/pricing': typeof PricingRoute
   '/release-notes': typeof ReleaseNotesRoute
-  '/solutions': typeof SolutionsRouteWithChildren
   '/support': typeof SupportRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -346,6 +345,7 @@ export interface FileRoutesByFullPath {
   '/list/$token': typeof ListTokenRoute
   '/shop/$slug': typeof ShopSlugRouteWithChildren
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/solutions/': typeof SolutionsIndexRoute
   '/account/lists': typeof AuthenticatedAccountListsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -381,7 +381,6 @@ export interface FileRoutesByTo {
   '/market': typeof MarketRoute
   '/pricing': typeof PricingRoute
   '/release-notes': typeof ReleaseNotesRoute
-  '/solutions': typeof SolutionsRouteWithChildren
   '/support': typeof SupportRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/onboarding': typeof AuthenticatedOnboardingRoute
@@ -395,6 +394,7 @@ export interface FileRoutesByTo {
   '/legal/terms': typeof LegalTermsRoute
   '/list/$token': typeof ListTokenRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/solutions': typeof SolutionsIndexRoute
   '/account/lists': typeof AuthenticatedAccountListsRoute
   '/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -432,7 +432,6 @@ export interface FileRoutesById {
   '/market': typeof MarketRoute
   '/pricing': typeof PricingRoute
   '/release-notes': typeof ReleaseNotesRoute
-  '/solutions': typeof SolutionsRouteWithChildren
   '/support': typeof SupportRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -448,6 +447,7 @@ export interface FileRoutesById {
   '/list/$token': typeof ListTokenRoute
   '/shop/$slug': typeof ShopSlugRouteWithChildren
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/solutions/': typeof SolutionsIndexRoute
   '/_authenticated/account/lists': typeof AuthenticatedAccountListsRoute
   '/_authenticated/account/orders': typeof AuthenticatedAccountOrdersRoute
   '/_authenticated/admin/ai': typeof AuthenticatedAdminAiRoute
@@ -485,7 +485,6 @@ export interface FileRouteTypes {
     | '/market'
     | '/pricing'
     | '/release-notes'
-    | '/solutions'
     | '/support'
     | '/app'
     | '/dashboard'
@@ -501,6 +500,7 @@ export interface FileRouteTypes {
     | '/list/$token'
     | '/shop/$slug'
     | '/solutions/$slug'
+    | '/solutions/'
     | '/account/lists'
     | '/account/orders'
     | '/admin/ai'
@@ -536,7 +536,6 @@ export interface FileRouteTypes {
     | '/market'
     | '/pricing'
     | '/release-notes'
-    | '/solutions'
     | '/support'
     | '/dashboard'
     | '/onboarding'
@@ -550,6 +549,7 @@ export interface FileRouteTypes {
     | '/legal/terms'
     | '/list/$token'
     | '/solutions/$slug'
+    | '/solutions'
     | '/account/lists'
     | '/account/orders'
     | '/admin/ai'
@@ -586,7 +586,6 @@ export interface FileRouteTypes {
     | '/market'
     | '/pricing'
     | '/release-notes'
-    | '/solutions'
     | '/support'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
@@ -602,6 +601,7 @@ export interface FileRouteTypes {
     | '/list/$token'
     | '/shop/$slug'
     | '/solutions/$slug'
+    | '/solutions/'
     | '/_authenticated/account/lists'
     | '/_authenticated/account/orders'
     | '/_authenticated/admin/ai'
@@ -639,10 +639,11 @@ export interface RootRouteChildren {
   MarketRoute: typeof MarketRoute
   PricingRoute: typeof PricingRoute
   ReleaseNotesRoute: typeof ReleaseNotesRoute
-  SolutionsRoute: typeof SolutionsRouteWithChildren
   SupportRoute: typeof SupportRoute
   ListTokenRoute: typeof ListTokenRoute
   ShopSlugRoute: typeof ShopSlugRouteWithChildren
+  SolutionsSlugRoute: typeof SolutionsSlugRoute
+  SolutionsIndexRoute: typeof SolutionsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -715,13 +716,6 @@ declare module '@tanstack/react-router' {
       path: '/release-notes'
       fullPath: '/release-notes'
       preLoaderRoute: typeof ReleaseNotesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/solutions': {
-      id: '/solutions'
-      path: '/solutions'
-      fullPath: '/solutions'
-      preLoaderRoute: typeof SolutionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -822,12 +816,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/solutions/': {
+      id: '/solutions/'
+      path: '/solutions'
+      fullPath: '/solutions/'
+      preLoaderRoute: typeof SolutionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/solutions/$slug': {
       id: '/solutions/$slug'
-      path: '/$slug'
+      path: '/solutions/$slug'
       fullPath: '/solutions/$slug'
       preLoaderRoute: typeof SolutionsSlugRouteImport
-      parentRoute: typeof SolutionsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account/lists': {
       id: '/_authenticated/account/lists'
@@ -1100,18 +1101,6 @@ const LegalRouteChildren: LegalRouteChildren = {
 
 const LegalRouteWithChildren = LegalRoute._addFileChildren(LegalRouteChildren)
 
-interface SolutionsRouteChildren {
-  SolutionsSlugRoute: typeof SolutionsSlugRoute
-}
-
-const SolutionsRouteChildren: SolutionsRouteChildren = {
-  SolutionsSlugRoute: SolutionsSlugRoute,
-}
-
-const SolutionsRouteWithChildren = SolutionsRoute._addFileChildren(
-  SolutionsRouteChildren,
-)
-
 interface ShopSlugRouteChildren {
   ShopSlugIndexRoute: typeof ShopSlugIndexRoute
   ShopSlugPListingIdRoute: typeof ShopSlugPListingIdRoute
@@ -1137,10 +1126,11 @@ const rootRouteChildren: RootRouteChildren = {
   MarketRoute: MarketRoute,
   PricingRoute: PricingRoute,
   ReleaseNotesRoute: ReleaseNotesRoute,
-  SolutionsRoute: SolutionsRouteWithChildren,
   SupportRoute: SupportRoute,
   ListTokenRoute: ListTokenRoute,
   ShopSlugRoute: ShopSlugRouteWithChildren,
+  SolutionsSlugRoute: SolutionsSlugRoute,
+  SolutionsIndexRoute: SolutionsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
