@@ -6,78 +6,76 @@ interface LogoProps {
   tone?: "ink" | "light";
   showTagline?: boolean;
   compact?: boolean;
-  /** Kept so existing callers keep working; it sizes the emblem. */
+  /** Height class for the artwork, e.g. `h-8`. */
   markSize?: string;
 }
 
 /**
- * SAVO's logo: the approved emblem beside the wordmark.
+ * SAVO's logo, as shipped.
  *
- * The emblem is the shipped vector (`/brand/savo-emblem.svg`) — the same
- * artwork every icon in `public/` is rasterised from — so the logo, the
- * favicon and the home-screen icon cannot drift apart. The reversed cut
- * (`savo-emblem-light.svg`) is used on espresso grounds, where the espresso
- * half of the two-tone mark would disappear.
+ * Both lockups are the artwork cut out of the approved board
+ * (`docs/brand-source/reference-board.png`) by
+ * `scripts/crop-brand-from-board.mjs`: the monogram and the SAVO wordmark are
+ * the board's own pixels, not a second drawing of them. The parchment cut sits
+ * on light grounds; the espresso cut has the cream wordmark so the name stays
+ * legible on espresso.
  *
  * `compact` returns the app tile alone, which is what dense chrome (the shop
  * bar, the till header) should use: a wordmark at 36 pixels is noise.
  *
- * `tone` only decides which cut is drawn, for a parchment or an espresso
- * ground. Both keep the bronze; only the wordmark changes colour.
+ * `markSize` is a height utility, so the lockup keeps its aspect ratio at every
+ * size.
  */
+const LOCKUPS = {
+  ink: { src: "/brand/savo-logo.png", width: 640, height: 188 },
+  light: { src: "/brand/savo-logo-light.png", width: 620, height: 184 },
+} as const;
+
 export function Logo({
   className,
   tone = "ink",
   showTagline = false,
   compact = false,
-  markSize = "size-10",
+  markSize = "h-10",
 }: LogoProps) {
   const reversed = tone === "light";
 
-  const tile = (
-    <span className={cn("grid shrink-0 place-items-center", markSize)} aria-hidden>
+  if (compact) {
+    return (
       <img
-        src={
-          compact
-            ? "/brand/savo-icon.svg"
-            : reversed
-              ? "/brand/savo-emblem-light.svg"
-              : "/brand/savo-emblem.svg"
-        }
+        src="/brand/savo-icon.png"
         alt=""
+        aria-hidden
         width={512}
         height={512}
-        className="size-full object-contain"
+        className={cn("aspect-square w-auto shrink-0 select-none", markSize, className)}
         draggable={false}
       />
-    </span>
-  );
+    );
+  }
 
-  if (compact) return tile;
+  const lockup = LOCKUPS[tone];
 
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      {tile}
-      <span className="leading-none">
+    <span className={cn("inline-flex select-none flex-col items-start gap-1.5", className)}>
+      <img
+        src={lockup.src}
+        alt="SAVO"
+        width={lockup.width}
+        height={lockup.height}
+        className={cn("w-auto object-contain", markSize)}
+        draggable={false}
+      />
+      {showTagline ? (
         <span
           className={cn(
-            "block font-sans text-[1.0625rem] font-extrabold uppercase tracking-[0.14em]",
-            reversed ? "text-cream" : "text-ink",
+            "block text-[10px] leading-none tracking-[0.16em]",
+            reversed ? "text-cream/60" : "text-muted-foreground",
           )}
         >
-          SAVO
+          Simple. Smart. Powerful.
         </span>
-        {showTagline ? (
-          <span
-            className={cn(
-              "mt-1.5 block text-[11px] leading-none tracking-wide",
-              reversed ? "text-cream/60" : "text-muted-foreground",
-            )}
-          >
-            Simple. Smart. Powerful.
-          </span>
-        ) : null}
-      </span>
-    </div>
+      ) : null}
+    </span>
   );
 }

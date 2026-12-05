@@ -79,15 +79,15 @@ All colour, radius, shadow and font values are tokens in `src/styles.css`.
 Components use semantic classes (`bg-primary`, `text-muted-foreground`,
 `surface-panel`, `gradient-ink`) — never hardcoded hex or `text-white`.
 
-| Token            | Value       | Use                          |
-| ---------------- | ----------- | ---------------------------- |
-| Espresso         | `#29211C`   | `--primary`, `--ink`, headings, primary actions, the opening band |
-| Bronze           | `#927653`   | `--brand-accent`, `--ink-soft`, eyebrows, rules, accents |
-| Sand             | `#CBB99F`   | `--mint`, quiet fills, reversed CTA on espresso |
-| Parchment        | `#F7F2EA`   | `--background`, the page     |
-| Warm surface     | `#EAE0D3`   | `--sunken`, grouping bands   |
-| Body text        | `#2B241F`   | `--foreground`               |
-| Muted text       | `#6D6154`   | `--muted-foreground`         |
+| Token        | Value     | Use                                                               |
+| ------------ | --------- | ----------------------------------------------------------------- |
+| Espresso     | `#29211C` | `--primary`, `--ink`, headings, primary actions, the opening band |
+| Bronze       | `#927653` | `--brand-accent`, `--ink-soft`, eyebrows, rules, accents          |
+| Sand         | `#CBB99F` | `--mint`, quiet fills, reversed CTA on espresso                   |
+| Parchment    | `#F7F2EA` | `--background`, the page                                          |
+| Warm surface | `#EAE0D3` | `--sunken`, grouping bands                                        |
+| Body text    | `#2B241F` | `--foreground`                                                    |
+| Muted text   | `#6D6154` | `--muted-foreground`                                              |
 
 The palette is **Espresso Bronze end to end**: a warm parchment page, espresso
 type and primary actions, bronze accents and a single espresso band per screen.
@@ -105,17 +105,23 @@ Type: **Fraunces** for headings, **Manrope** for body and the wordmark
 SAVO's identity is the approved monogram: an interlocking ribbon `S` — three
 horizontal runs joined by two tight turns, cut diagonally at the top right and
 the bottom left. The upper run is espresso, the middle bronze, the lower espresso
-again, so the ribbon reads as woven. It holds at sixteen pixels, prints in one
-ink for the favicon, and works reversed out of espresso for the app tile.
+again, so the ribbon reads as woven. It holds at sixteen pixels and works
+reversed out of espresso for the app tile.
+
+The shipped artwork is the approved board itself, kept at
+`docs/brand-source/reference-board.png`. The mark, the wordmark lockups and the
+app tile are cut and keyed out of it by `scripts/crop-brand-from-board.mjs` —
+nothing is redrawn, so the site cannot drift from the identity that was signed
+off.
 
 `src/components/brand/` holds the code side:
 
-| File               | What it is                                                                              |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| `mark-geometry.ts` | **The brand data.** The ribbon's path, the tile geometry and the palette.                 |
-| `Logo.tsx`         | Identity: the emblem plus wordmark, a reversed cut for espresso grounds, and `compact` for dense chrome. |
-| `AppIcon.tsx`      | The shipped app tile, for loading and empty states.                                       |
-| `public/brand/*.svg`| The vector sources: primary/reversed lockups, standalone emblem, maskable and favicon cuts, social card. |
+| File                 | What it is                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| `mark-geometry.ts`   | **The brand data.** The ribbon's path, the tile geometry and the palette.                                |
+| `Logo.tsx`           | Identity: the emblem plus wordmark, a reversed cut for espresso grounds, and `compact` for dense chrome. |
+| `AppIcon.tsx`        | The shipped app tile, for loading and empty states.                                                      |
+| `public/brand/*.png` | The board crops: primary/reversed lockups, standalone marks, the app tile and the social card.           |
 
 **One composition, every placement.** The emblem appears as: the navigation and
 sign-in lockup (`Logo`), the dashboard header (`Logo compact`), the receipt
@@ -123,17 +129,24 @@ header, the empty/error/loading states, and the favicon and app icon.
 
 ### The app icon and favicon
 
-Every raster in `public/` is rendered from the vectors in `public/brand/` by
+Every raster in `public/` is produced from the board crops in `public/brand/` by
 `scripts/generate-brand-assets.mjs` — no hand-edited PNGs. It produces the PWA
 icons (`any` and `maskable`), the 180px Apple touch icon, 16/32 favicons packed
 into a real three-frame `favicon.ico`, the Android launcher aliases and the
-1200×630 social card. The script needs the two brand faces for text and reads
-them from `.fonts/` through `FONTCONFIG_FILE` when they are not installed.
+1200×630 social card.
+
+```bash
+node scripts/crop-brand-from-board.mjs  # cut the artwork out of the board
+node scripts/generate-brand-assets.mjs  # every PNG and favicon.ico
+node scripts/verify-brand-assets.mjs    # 27 checks on the shipped files
+```
 
 `scripts/verify-brand-assets.mjs` asserts the result: every file exists at its
-expected size, the ICO really contains three frames, the maskable artwork stays
-inside the Android safe zone, the emblem's pixels still carry espresso,
-parchment and sand, the manifest lists every icon, and no legacy icon remains.
+expected size, the lockups carry real transparency and the board's inks, no
+redrawn SVG cut has crept back in, the ICO really contains three frames, the
+maskable artwork stays inside the Android safe zone, the emblem's pixels still
+carry espresso and bronze, the manifest lists every icon, and no legacy icon
+remains.
 
 ### The PWA layer
 
@@ -445,7 +458,7 @@ description and the one `<h1>`:
 
 | Tag                  | Value                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<title>` (53 chars) | `SAVO — Kenyan Shop POS with Stock, Debtors & M-Pesa`                                                                                               |
+| `<title>` (53 chars) | `SAVO — Kenyan Shop POS with Stock, Debtors & M-Pesa`                                                                                                 |
 | description (147)    | `Kenyan shop POS and stock book in one: record sales, take M-Pesa, track stock, chase debtors and log expenses from an Android phone at the counter.` |
 | `<h1>`               | `The Kenyan shop POS that keeps every sale, stock, and number.`                                                                                       |
 

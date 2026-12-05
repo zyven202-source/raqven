@@ -47,7 +47,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
 
         <div className="relative mx-auto flex h-full w-full max-w-xl flex-col px-6 py-10 sm:px-10 lg:max-w-none lg:px-14 lg:py-14">
           <Link to="/" aria-label="SAVO home" className="w-fit">
-            <Logo tone="light" markSize="size-10" />
+            <Logo tone="light" />
           </Link>
 
           <div className="mt-12 lg:my-auto">

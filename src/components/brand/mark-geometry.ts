@@ -7,9 +7,12 @@
  * espresso again, so the ribbon reads as woven rather than drawn in one ink.
  * It holds at 16 pixels and works reversed out of espresso.
  *
- * The vectors in `public/brand/` are the source of truth; these constants are
- * the palette and the path that anything drawn in code must share with them.
- * This file is data, not a component.
+ * The shipped logo is the artwork cropped from the approved board
+ * (`public/brand/*.png`). This file is the one-ink rendition of that same
+ * monogram for surfaces that must draw it rather than load it — a thermal
+ * receipt has no network and no image, so it prints the path below. These
+ * constants are the palette and the path those surfaces share. This file is
+ * data, not a component.
  */
 
 /** The square every asset is drawn in. */

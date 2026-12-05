@@ -31,18 +31,17 @@ a hairline plus one small contact shadow.
   `-0.02em` at display sizes. Never body copy.
 - **Body — Manrope.** Everything read at length, UI labels, numbers. Weights
   400–600.
-- **Wordmark — Manrope ExtraBold (800), uppercase, `0.14em` tracking.** The
-  lockup's four letters are drawn in the body face at its heaviest weight, so the
-  logo belongs to the same type system as the product rather than to a second
-  family.
+- **Wordmark.** The lockup's four letters ship as artwork, cropped from the
+  approved board: Manrope ExtraBold, uppercase, generous tracking. They are never
+  re-typed next to the mark, so the logo cannot drift from the signed-off file.
 - **Numbers** use tabular figures (`.tnum`) so columns of money line up.
 - Scale: 11px eyebrow (uppercase, `0.1em` tracking) · 13–15px UI · 16–17px body ·
   1.75rem app title · 2.4–4.25rem display.
 
 Both faces are loaded from Google Fonts in `src/routes/__root.tsx` (Fraunces
-500–700, Manrope 400–800). The SVG wordmark names `Manrope` alone: a fallback
-list made the rasteriser pick the light face, and a document without the webfont
-should fall back to the system sans, not to a serif.
+500–700, Manrope 400–800). The tagline under the logo is the one piece of the
+lockup set in live text, so it can wrap and translate; everything else is the
+board's own pixels.
 
 ## 3. The emblem
 
@@ -56,44 +55,45 @@ belong to a shop's ledger rather than to a generic monogram.
 - Minimum size: 16px for the single-ink favicon cut, 32px for the two-tone mark.
 - Do not stretch it, recolour it outside the palette, add a glow or a bevel, or
   place the two-tone cut on a busy photograph without a solid ground.
-- On espresso grounds use the all-bronze cut (`savo-emblem-light.svg`); the
+- On espresso grounds use the reversed cut (`savo-logo-light.png`); the
   espresso half of the two-tone mark would disappear into the ground.
-- The mark is drawn once, in `scripts/generate-brand-svgs.mjs`. Every icon, the
-  favicon, the lockups and the social card come from that one geometry.
+- The artwork is never redrawn. Every lockup, mark, icon and social card is cut
+  from `docs/brand-source/reference-board.png` by
+  `scripts/crop-brand-from-board.mjs`, which keys out the board's ground so the
+  same pixels sit on parchment or espresso.
+- The one exception is a thermal receipt, which prints offline with no image
+  available: it draws the single-ink ribbon path in `mark-geometry.ts`, the same
+  silhouette in black.
 
 ## 4. Asset inventory
 
-| File                                                              | Size     | Purpose                                  |
-| ----------------------------------------------------------------- | -------- | ---------------------------------------- |
-| `public/brand/savo-emblem.svg`                                    | 340×434  | Two-tone monogram for light grounds      |
-| `public/brand/savo-emblem-light.svg`                              | 340×434  | All-bronze monogram for espresso grounds |
-| `public/brand/savo-logo.svg`                                      | 340×96   | Primary horizontal lockup                |
-| `public/brand/savo-logo-dark.svg`                                 | 340×96   | Espresso wordmark for light grounds      |
-| `public/brand/savo-logo-light.svg`                                | 340×96   | Parchment wordmark for espresso grounds  |
-| `public/brand/savo-icon.svg`                                      | 512×512  | App tile: bronze monogram on espresso    |
-| `public/brand/savo-icon-maskable.svg`                             | 512×512  | Emblem inside the Android safe zone      |
-| `public/brand/savo-favicon.svg`                                   | 64×64    | Simplified cut for 16px                  |
-| `public/brand/savo-social-preview.svg`                            | 1200×630 | Social card source                       |
-| `public/favicon.ico`                                              | 16/32/48 | Browser tab                              |
-| `public/favicon-16x16.png`, `favicon-32x32.png`                   | 16/32    | Browser tab                              |
-| `public/apple-touch-icon.png`                                     | 180×180  | iOS home screen                          |
-| `public/icon-192.png`, `icon-512.png`                             | 192/512  | PWA `any` icons                          |
-| `public/icon-maskable-512.png`                                    | 512      | PWA `maskable` icon                      |
-| `public/android-chrome-192x192.png`, `android-chrome-512x512.png` | 192/512  | Android launcher aliases                 |
-| `public/savo-social-preview.png`, `og-image.png`                  | 1200×630 | Open Graph / Twitter                     |
+| File                                                              | Size      | Purpose                                     |
+| ----------------------------------------------------------------- | --------- | ------------------------------------------- |
+| `docs/brand-source/reference-board.png`                           | 1536×1024 | The approved board; the source of every cut |
+| `public/brand/savo-mark.png`                                      | 494×476   | Two-tone monogram for light grounds         |
+| `public/brand/savo-mark-light.png`                                | 334×286   | Reversed monogram for espresso grounds      |
+| `public/brand/savo-logo.png`                                      | 640×188   | Primary horizontal lockup                   |
+| `public/brand/savo-logo-light.png`                                | 620×184   | Reversed lockup for espresso grounds        |
+| `public/brand/savo-icon.png`                                      | 512×512   | App tile: bronze monogram on espresso       |
+| `public/brand/savo-social.png`                                    | 1200×630  | Social card source                          |
+| `public/favicon.ico`                                              | 16/32/48  | Browser tab                                 |
+| `public/favicon-16x16.png`, `favicon-32x32.png`                   | 16/32     | Browser tab                                 |
+| `public/apple-touch-icon.png`                                     | 180×180   | iOS home screen                             |
+| `public/icon-192.png`, `icon-512.png`                             | 192/512   | PWA `any` icons                             |
+| `public/icon-maskable-512.png`                                    | 512       | PWA `maskable` icon                         |
+| `public/android-chrome-192x192.png`, `android-chrome-512x512.png` | 192/512   | Android launcher aliases                    |
+| `public/savo-social-preview.png`, `og-image.png`                  | 1200×630  | Open Graph / Twitter                        |
 
-The vectors are generated from one geometry, then the rasters from the vectors —
+The crops are cut from the board, then the served rasters from the crops —
 neither is ever edited by hand:
 
 ```bash
-node scripts/generate-brand-svgs.mjs      # emblem, icons, lockups, social card
+node scripts/crop-brand-from-board.mjs    # art, marks, tile and card from the board
 node scripts/generate-brand-assets.mjs    # every PNG and favicon.ico
 node scripts/verify-brand-assets.mjs      # 27 assertions on the shipped files
 ```
 
-The script needs the two brand faces for text: it reads them from `.fonts/` via
-`FONTCONFIG_FILE=.fonts/fonts.conf` when they are not installed system-wide.
-Without a font the SVG `<text>` renders as boxes, so always check the output.
+No fonts are needed: the wordmark is part of the cropped artwork.
 
 ## 5. Logo usage in code
 
@@ -103,14 +103,15 @@ Use the component, not an `<img>`:
 import { Logo } from "@/components/brand/Logo";
 
 <Logo />                          // primary, on parchment
-<Logo tone="light" />             // on espresso (all-bronze monogram)
+<Logo tone="light" />             // on espresso (reversed lockup)
 <Logo showTagline />              // with "Simple. Smart. Powerful."
-<Logo compact markSize="size-9" /> // app tile only, for dense chrome
+<Logo compact markSize="h-9" />   // app tile only, for dense chrome
 ```
 
-`Logo` renders `/brand/savo-emblem.svg` (or `/brand/savo-emblem-light.svg` on
-espresso) beside a Manrope ExtraBold wordmark, so it inherits the same artwork
-as the favicon and the app icon. `compact` renders `/brand/savo-icon.svg`.
+`Logo` renders `/brand/savo-logo.png` (or `/brand/savo-logo-light.png` on
+espresso), so it inherits exactly the artwork the board carries. `compact`
+renders `/brand/savo-icon.png`. `markSize` is a height utility — `h-10` by
+default — and the lockup keeps its aspect ratio.
 
 ## 6. Voice
 

@@ -190,10 +190,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap",
       },
-      // The favicon is the single-ink cut of the monogram: the two-tone weave
-      // is mud at 16px, so `public/brand/savo-favicon.svg` keeps one ink. The
-      // larger icons carry the bronze ribbon, for the home screen and for
-      // anything that asks for a real app icon.
+      // The favicon is the espresso app tile cropped from the approved board,
+      // so the tab icon, the home-screen icon and the logo all carry the same
+      // pixels. The tab sizes are rasterised from `public/brand/savo-icon.png`
+      // by `scripts/generate-brand-assets.mjs`.
       //
       // Only `rel`/`href` descriptors belong here. A `{ name, content }`
       // descriptor — `theme-color`, `apple-mobile-web-app-title` — is written

@@ -6,11 +6,14 @@
  * file exists in the format and pixel size its consumer expects, that the ICO
  * really contains three frames, that the maskable icon keeps its artwork inside
  * the Android safe zone, and that the Espresso Bronze colours are actually
- * present in the rasterised emblem rather than a stale palette.
+ * present in the rasterised emblem rather than a stale palette. It also checks
+ * that the shipped artwork is still the crop of the approved board — a lockup
+ * with real transparency beside the app tile — and that no redrawn SVG cut has
+ * crept back in.
  *
  *   node scripts/verify-brand-assets.mjs
  */
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -86,15 +89,14 @@ async function main() {
     check("icon-512.png palette read", false, String(error));
   }
 
-  // A maskable icon is cropped by the launcher, so every non-background pixel
-  // must sit inside the centred 80% square. Measure the artwork's bounding box
-  // (a full-bleed square background means an edge-ring test would be wrong).
+  // A maskable icon is cropped by the launcher, so the monogram itself must sit
+  // inside the centred 80% square. The tile is full bleed, so the ground cannot
+  // be used as the background: measure the bronze and cream artwork instead.
   try {
     const size = 512;
     const { data, info } = await sharp(pub("icon-maskable-512.png"))
       .raw()
       .toBuffer({ resolveWithObject: true });
-    const background = [41, 33, 28];
     const band = Math.round(size * 0.1);
     let minX = size;
     let minY = size;
@@ -103,7 +105,8 @@ async function main() {
     for (let y = 0; y < size; y += 1) {
       for (let x = 0; x < size; x += 1) {
         const i = (y * size + x) * info.channels;
-        if (rgbDistance([data[i], data[i + 1], data[i + 2]], background) > 14) {
+        const luminance = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+        if (luminance > 90) {
           minX = Math.min(minX, x);
           maxX = Math.max(maxX, x);
           minY = Math.min(minY, y);
@@ -137,51 +140,71 @@ async function main() {
     check("favicon.ico readable", false, String(error));
   }
 
-  // Every vector is checked against the palette, not just for the presence of
-  // one colour: a stray old-green or a leftover gradient stop is a rebrand that
-  // did not finish.
-  const APPROVED = new Set([
-    "#29211c",
-    "#1c1613",
-    "#927653",
-    "#cbb99f",
-    "#f7f2ea",
-    "#eae0d3",
-    "#2b241f",
-    "#d9c2a0",
-    "#b08f63",
-    "#7a5e41",
-    "#e2cdac",
-    "#c2a377",
-    "#8a6b4a",
-    "#ffffff",
-    "#000000",
-  ]);
-  for (const name of [
-    "brand/savo-emblem.svg",
-    "brand/savo-emblem-light.svg",
-    "brand/savo-icon.svg",
-    "brand/savo-icon-maskable.svg",
-    "brand/savo-logo.svg",
-    "brand/savo-logo-dark.svg",
-    "brand/savo-logo-light.svg",
-    "brand/savo-favicon.svg",
-    "brand/savo-social-preview.svg",
+  // The shipped artwork is the board crop: it must be a PNG at the size the
+  // layout expects, and the lockups must carry real transparency so they sit on
+  // either ground without a card behind them.
+  for (const [name, width, height, needsAlpha] of [
+    ["brand/savo-icon.png", 512, 512, false],
+    ["brand/savo-logo.png", 640, 188, true],
+    ["brand/savo-logo-light.png", 620, 184, true],
+    ["brand/savo-mark.png", 494, 476, true],
+    ["brand/savo-mark-light.png", 334, 286, true],
+    ["brand/savo-social.png", 1200, 630, false],
   ]) {
     try {
-      const svg = await readFile(pub(name), "utf8");
-      const colours = [...svg.matchAll(/#[0-9a-fA-F]{6}/g)].map((hit) => hit[0].toLowerCase());
-      const offPalette = [...new Set(colours)].filter((colour) => !APPROVED.has(colour));
+      const meta = await sharp(pub(name)).metadata();
+      const sized = meta.width === width && meta.height === height;
       check(
-        `${name} is SVG in the Espresso Bronze palette`,
-        svg.includes("<svg") && colours.length > 0 && offPalette.length === 0,
-        offPalette.length
-          ? `off-palette ${offPalette.join(", ")}`
-          : `${new Set(colours).size} colours`,
+        `${name} is ${width}×${height}${needsAlpha ? " with transparency" : ""}`,
+        sized && (!needsAlpha || meta.hasAlpha === true),
+        `got ${meta.width}×${meta.height}${meta.hasAlpha ? "" : ", no alpha"}`,
       );
     } catch {
       check(`${name} exists`, false, "missing");
     }
+  }
+
+  // Each lockup must still be the board's inks, not a recoloured or blank crop:
+  // ink on the parchment cut, cream on the espresso one.
+  try {
+    const sample = async (name) => {
+      const { data, info } = await sharp(pub(name))
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
+      let ink = 0;
+      let cream = 0;
+      for (let i = 0; i < data.length; i += info.channels) {
+        if (data[i + 3] < 200) continue;
+        const rgb = [data[i], data[i + 1], data[i + 2]];
+        if (rgbDistance(rgb, [41, 33, 28]) < 26) ink += 1;
+        if (rgbDistance(rgb, [247, 242, 234]) < 30) cream += 1;
+      }
+      return { ink, cream, pixels: data.length / info.channels };
+    };
+    const parchment = await sample("brand/savo-logo.png");
+    const espresso = await sample("brand/savo-logo-light.png");
+    check(
+      "savo-logo.png is espresso ink on transparency",
+      parchment.ink > 500 && parchment.cream < parchment.ink,
+      `${parchment.ink} ink px, ${parchment.cream} cream px`,
+    );
+    check(
+      "savo-logo-light.png is cream on transparency",
+      espresso.cream > 500 && espresso.ink < espresso.cream,
+      `${espresso.ink} ink px, ${espresso.cream} cream px`,
+    );
+  } catch (error) {
+    check("lockup ink read", false, String(error));
+  }
+
+  // The identity is the uploaded board, so no redrawn SVG cut may come back.
+  try {
+    const files = await readdir(path.join(root, "public", "brand"));
+    const redrawn = files.filter((file) => file.endsWith(".svg"));
+    check("public/brand holds no redrawn SVG", redrawn.length === 0, redrawn.join(", "));
+  } catch (error) {
+    check("public/brand readable", false, String(error));
   }
 
   // The manifest must agree with the files above.
