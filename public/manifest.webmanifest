@@ -1,6 +1,6 @@
 {
   "id": "/",
-  "name": "SAVO \u2014 Every sale. Every stock. Every number.",
+  "name": "SAVO — Every sale. Every stock. Every number.",
   "short_name": "SAVO",
   "description": "Sales, stock and cash records for Kenyan small businesses.",
   "lang": "en-KE",
@@ -14,8 +14,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F7F5EE",
-  "theme_color": "#123C2D",
+  "background_color": "#F7F2EA",
+  "theme_color": "#29211C",
   "launch_handler": {
     "client_mode": [
       "navigate-existing",
@@ -58,6 +58,18 @@
   ],
   "icons": [
     {
+      "src": "/favicon-16x16.png",
+      "sizes": "16x16",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon-32x32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
@@ -70,7 +82,7 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 96" role="img" aria-label="SAVO">
+  <title>SAVO</title>
+  <desc>The SAVO lockup for espresso grounds: parchment wordmark and bronze monogram.</desc>
+  <defs>
+    <linearGradient id="bronze" gradientUnits="userSpaceOnUse" x1="-23" y1="57" x2="416" y2="355">
+      <stop offset="0" stop-color="#E2CDAC"/>
+      <stop offset="0.45" stop-color="#C2A377"/>
+      <stop offset="1" stop-color="#8A6B4A"/>
+    </linearGradient>
+    <mask id="flags" maskUnits="userSpaceOnUse" x="-100" y="-100" width="800" height="800">
+      <rect x="-100" y="-100" width="800" height="800" fill="#fff"/>
+      <polygon points="533,-100 700,-100 700,148 356,148" fill="#000"/>
+      <polygon points="-300,269 100,269 40,355 -300,355" fill="#000"/>
+    </mask>
+    <clipPath id="weaveUpper"><polygon points="-100,-100 600,-100 600,143 254,143 198,266 -100,266"/></clipPath>
+    <clipPath id="weaveLower"><polygon points="302,262 274,366 -100,366 -100,262"/></clipPath>
+  </defs>
+  <g transform="translate(-2 4) scale(0.182) translate(23 -57)">
+  <g mask="url(#flags)">
+    <path d="M 420 100 H 200 A 53 53 0 0 0 200 206 H 320 A 53 53 0 0 1 320 312 H 20" fill="none" stroke="url(#bronze)" stroke-width="86" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+  </g>
+  <text x="88" y="60" font-family="Manrope" font-size="40" font-weight="800" letter-spacing="1.6" fill="#F7F2EA">SAVO</text>
+</svg>

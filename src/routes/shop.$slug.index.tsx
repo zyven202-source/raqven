@@ -156,7 +156,7 @@ function ShopPage() {
 
   return (
     <MarketShell back={{ to: "/market", label: "Marketplace" }}>
-      <section className="border-b border-[var(--brand-line)] bg-[radial-gradient(100%_120%_at_20%_-20%,rgba(16,185,129,0.16),transparent_60%)]">
+      <section className="border-b border-[var(--brand-line)] bg-[radial-gradient(100%_120%_at_20%_-20%,rgba(146,118,83,0.16),transparent_60%)]">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">

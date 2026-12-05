@@ -175,12 +175,8 @@ const SCREENS: Record<string, string> = {
   pos: "/showcase/showcase-pos.png",
   stock: "/showcase/showcase-stock.png",
   debtors: "/showcase/showcase-debtors.png",
-  expenses: "/showcase/showcase-expenses.png",
   sales: "/showcase/showcase-sales.png",
   reports: "/showcase/showcase-reports.png",
-  staff: "/showcase/showcase-staff.png",
-  assistant: "/showcase/showcase-assistant.png",
-  settings: "/showcase/showcase-settings.png",
 };
 
 function FeaturesPage() {
@@ -200,7 +196,7 @@ function FeaturesPage() {
             aria-label="Feature sections"
             className="rounded-3xl border border-[var(--brand-line)] bg-[var(--brand-raised)] p-5"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cream/50">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/50">
               On this page
             </p>
             <ul className="mt-3 divide-y divide-white/8">
@@ -208,13 +204,13 @@ function FeaturesPage() {
                 <li key={feature.id}>
                   <a
                     href={`#${feature.id}`}
-                    className="flex items-center justify-between gap-3 py-2.5 text-sm text-cream/85 transition-colors hover:text-cream"
+                    className="flex items-center justify-between gap-3 py-2.5 text-sm text-foreground/85 transition-colors hover:text-foreground"
                   >
                     <span className="flex items-center gap-2.5">
                       <feature.icon className="size-4 text-[var(--savo-mint)]" aria-hidden />
                       {feature.eyebrow}
                     </span>
-                    <ArrowRight className="size-3.5 text-cream/30" aria-hidden />
+                    <ArrowRight className="size-3.5 text-foreground/30" aria-hidden />
                   </a>
                 </li>
               ))}
@@ -230,14 +226,14 @@ function FeaturesPage() {
         <div className="mt-7 flex flex-wrap gap-3">
           <Link
             to="/auth/signup"
-            className="group inline-flex h-11 items-center gap-2 rounded-full bg-[var(--savo-mint)] px-5 text-sm font-semibold text-[var(--savo-night)] transition-transform duration-200 hover:-translate-y-0.5"
+            className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--brand-accent)]"
           >
             Open your shop
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
           <Link
             to="/pricing"
-            className="inline-flex h-11 items-center rounded-full border border-[var(--brand-line)] bg-[var(--brand-raised)] px-5 text-sm font-medium text-cream transition-colors hover:bg-[var(--brand-surface)]"
+            className="inline-flex h-11 items-center rounded-full border border-[var(--brand-line)] bg-[var(--brand-raised)] px-5 text-sm font-medium text-foreground transition-colors hover:bg-[var(--brand-surface)]"
           >
             It&rsquo;s free
           </Link>
@@ -257,7 +253,7 @@ function FeaturesPage() {
                   <feature.icon className="size-4" aria-hidden />
                   {feature.eyebrow}
                 </p>
-                <h2 className="mt-3 max-w-md font-display text-[1.75rem] font-semibold leading-[1.16] text-cream sm:text-[2rem]">
+                <h2 className="mt-3 max-w-md font-display text-[1.75rem] font-semibold leading-[1.16] text-foreground sm:text-[2rem]">
                   {feature.title}
                 </h2>
                 <p className="mt-4 max-w-md text-[0.9375rem] leading-relaxed text-muted-foreground">
@@ -275,7 +271,7 @@ function FeaturesPage() {
                     {feature.points.map((point) => (
                       <li
                         key={point}
-                        className="flex items-start gap-3 text-sm leading-relaxed text-cream/85"
+                        className="flex items-start gap-3 text-sm leading-relaxed text-foreground/85"
                       >
                         <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-positive" />
                         {point}
@@ -285,19 +281,19 @@ function FeaturesPage() {
                 </div>
               </div>
 
-              <figure className="overflow-hidden rounded-3xl border border-border bg-card">
-                <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-cream/65">
-                    {feature.eyebrow}
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-cream/30">
-                    From the running app
-                  </span>
-                </div>
+              {SCREENS[feature.id] ? (
+                <figure className="overflow-hidden rounded-2xl border border-border bg-card">
+                  <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 py-3">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground/70">
+                      {feature.eyebrow}
+                    </span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+                      From the running app
+                    </span>
+                  </div>
 
-                {SCREENS[feature.id] ? (
-                  <div className="bg-sunken p-4 sm:p-5">
-                    <div className="relative mx-auto aspect-[412/496] w-full max-w-[21rem] overflow-hidden rounded-xl border border-border">
+                  <div className="bg-[var(--surface-warm)]/60 p-4 sm:p-5">
+                    <div className="relative mx-auto aspect-[412/496] w-full max-w-[21rem] overflow-hidden rounded-lg border border-border">
                       <img
                         src={SCREENS[feature.id]}
                         alt={`SAVO ${feature.eyebrow} screen`}
@@ -313,12 +309,12 @@ function FeaturesPage() {
                       */}
                       <div
                         aria-hidden
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-[linear-gradient(to_top,var(--sunken),transparent)]"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-[linear-gradient(to_top,var(--surface-warm),transparent)]"
                       />
                     </div>
                   </div>
-                ) : null}
-              </figure>
+                </figure>
+              ) : null}
             </div>
           </section>
         ))}
@@ -331,7 +327,7 @@ function FeaturesPage() {
       */}
       <section className="border-t border-border bg-background">
         <div className="mx-auto w-full max-w-6xl px-5 py-14">
-          <h2 className="font-display text-[1.5rem] leading-tight text-cream sm:text-[1.75rem]">
+          <h2 className="font-display text-[1.5rem] leading-tight text-foreground sm:text-[1.75rem]">
             Read one job at a time
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -371,7 +367,7 @@ function FeaturesPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-soft">
                 Next
               </p>
-              <p className="mt-2 font-display text-xl text-cream">What it costs</p>
+              <p className="mt-2 font-display text-xl text-foreground">What it costs</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 One account, nothing to upgrade — and no card.
               </p>
@@ -383,7 +379,7 @@ function FeaturesPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-soft">
                 Stuck?
               </p>
-              <p className="mt-2 font-display text-xl text-cream">Talk to someone</p>
+              <p className="mt-2 font-display text-xl text-foreground">Talk to someone</p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Help with a sale, a stock count or a login.
               </p>

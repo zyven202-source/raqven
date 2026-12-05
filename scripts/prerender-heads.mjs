@@ -273,9 +273,9 @@ function seoBodyHtml(pagePath) {
 
   return [
     SEO_BODY_START,
-    `<div data-seo-prerender style="background:#0e1613;color:#f4f1ea;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.55">`,
+    `<div data-seo-prerender style="background:#f7f2ea;color:#2b241f;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.55">`,
     `<main style="max-width:44rem;margin:0 auto">`,
-    `<p style="margin:0 0 .75rem;color:#10b981;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase">SAVO</p>`,
+    `<p style="margin:0 0 .75rem;color:#6f5838;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase">SAVO</p>`,
     `<h1 style="margin:0 0 1rem;font-size:2rem;line-height:1.15">${escapeHtml(copy.h1)}</h1>`,
     `<p style="margin:0 0 1rem">${escapeHtml(copy.lead)}</p>`,
     points,

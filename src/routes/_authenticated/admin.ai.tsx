@@ -75,11 +75,11 @@ const TEMPLATES: { name: string; brief: string }[] = [
 ];
 
 const MASCOT_NOTES = [
-  "Round emerald head with a teal-navy visor; no mouth — the visor is the face.",
-  "Gold antenna bead, two gold ear pads, one gold collar line.",
+  "Round espresso head with a warm sand visor; no mouth — the visor is the face.",
+  "Bronze antenna bead, two bronze ear pads, one bronze collar line.",
   "Silhouette is a sphere on a short rounded torso; proportions never change.",
-  "Only the eyes and the antenna glow change between expressions.",
-  "Emerald #10B981 · deep emerald #064E3B · gold #F59E0B · pale #F0FDF4.",
+  "Only the eyes and the antenna change between expressions.",
+  "Espresso #29211C · bronze #927653 · sand #CBB99F · parchment #F7F2EA.",
 ];
 
 function AdminAiPage() {

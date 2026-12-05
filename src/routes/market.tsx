@@ -230,7 +230,7 @@ function MarketPage() {
 
   return (
     <MarketShell>
-      <section className="relative isolate overflow-hidden border-b border-[var(--brand-line)] bg-[radial-gradient(90%_120%_at_50%_-20%,rgba(16,185,129,0.18),transparent_60%)]">
+      <section className="relative isolate overflow-hidden border-b border-[var(--brand-line)] bg-[radial-gradient(90%_120%_at_50%_-20%,rgba(146,118,83,0.18),transparent_60%)]">
         {/* A real shop, not a gradient: shelves and merchandise behind a scrim
             dark enough for emerald and cream text. The gradient underneath is
             the fallback if the photograph fails to load. */}
@@ -244,10 +244,10 @@ function MarketPage() {
         />
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgba(4,20,14,0.92)_0%,rgba(4,20,14,0.78)_45%,rgba(4,20,14,0.52)_100%)]"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(100deg,rgba(28,22,19,0.94)_0%,rgba(28,22,19,0.84)_45%,rgba(28,22,19,0.62)_100%)]"
         />
         <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-10 sm:px-6 sm:pt-14">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--brand-primary)]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cream/75">
             SAVO Market
           </p>
           <h1 className="mt-3 max-w-2xl font-display text-3xl font-semibold leading-tight text-cream sm:text-5xl">
@@ -269,7 +269,7 @@ function MarketPage() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search products, categories or sellers"
                 aria-label="Search the marketplace"
-                className="h-12 rounded-full border-cream/20 bg-[var(--brand-surface)]/90 pl-10 backdrop-blur"
+                className="h-12 rounded-full border-cream/25 bg-card pl-10"
                 autoComplete="off"
                 enterKeyHint="search"
               />
@@ -365,7 +365,7 @@ function MarketPage() {
                 className={cn(
                   "press h-9 rounded-full border px-3.5 text-xs font-medium",
                   inStock
-                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                     : "border-[var(--brand-line)] text-muted-foreground",
                 )}
               >
@@ -395,7 +395,7 @@ function MarketPage() {
             className={cn(
               "press h-9 shrink-0 rounded-full border px-3.5 text-xs font-medium",
               !category
-                ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                 : "border-[var(--brand-line)] text-muted-foreground",
             )}
           >
@@ -410,7 +410,7 @@ function MarketPage() {
               className={cn(
                 "press h-9 shrink-0 rounded-full border px-3.5 text-xs font-medium",
                 category === entry.name
-                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                   : "border-[var(--brand-line)] text-muted-foreground",
               )}
             >
@@ -451,7 +451,7 @@ function MarketPage() {
               className={cn(
                 "press h-9 rounded-full border px-3.5 text-xs font-medium",
                 sort === value
-                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                   : "border-[var(--brand-line)] text-muted-foreground",
               )}
             >
@@ -466,7 +466,7 @@ function MarketPage() {
               className={cn(
                 "press ml-auto flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium",
                 savedOnly
-                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                   : "border-[var(--brand-line)] text-muted-foreground",
               )}
             >

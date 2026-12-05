@@ -136,7 +136,7 @@ function GuestPreviewPage() {
         <div
           role="tablist"
           aria-label="Guest preview screens"
-          className="-mx-1 mb-5 flex gap-1.5 overflow-x-auto px-1 pb-1"
+          className="-mx-1 mb-5 flex gap-1.5 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {TABS.map((entry) => (
             <button

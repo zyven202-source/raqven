@@ -763,7 +763,7 @@ function CenterTab({ item, pathname }: { item: TabItem; pathname: string }) {
 
       <motion.span
         className={cn(
-          "relative z-10 grid size-10 -translate-y-1 place-items-center rounded-full border border-[var(--brand-line)] bg-positive text-background shadow-[0_6px_14px_-6px_oklch(0_0_0_/_0.5)] lg:translate-y-0",
+          "relative z-10 grid size-10 -translate-y-1 place-items-center rounded-full border border-[var(--brand-line)] bg-primary text-primary-foreground shadow-[0_6px_14px_-6px_oklch(0_0_0_/_0.5)] lg:translate-y-0",
           active && "ring-2 ring-ink/70",
         )}
         animate={active ? { scale: 1.05 } : { scale: 1 }}
@@ -1049,7 +1049,7 @@ function SheetLink({
         ) : null}
       </span>
       {badge > 0 ? (
-        <span className="tnum ml-auto grid min-w-5 shrink-0 place-items-center rounded-full bg-[var(--brand-accent)] px-1.5 py-0.5 text-[11px] font-bold text-[#1a1205]">
+        <span className="tnum ml-auto grid min-w-5 shrink-0 place-items-center rounded-full bg-[var(--brand-accent)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--espresso)]">
           {badge > 9 ? "9+" : badge}
         </span>
       ) : null}

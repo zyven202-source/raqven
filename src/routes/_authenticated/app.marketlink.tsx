@@ -838,7 +838,7 @@ function MarketlinkPage() {
               className={cn(
                 "press h-10 shrink-0 rounded-full border px-3.5 text-xs font-medium",
                 orderFilter === filter
-                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                   : "border-[var(--brand-line)] text-muted-foreground",
               )}
             >

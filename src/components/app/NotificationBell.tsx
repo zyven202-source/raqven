@@ -99,7 +99,7 @@ export function NotificationBell({
         {unread > 0 ? (
           <span
             aria-hidden
-            className="tnum absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--brand-accent)] px-1 text-[10px] font-bold leading-4 text-[#04140e]"
+            className="tnum absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--brand-accent)] px-1 text-[10px] font-bold leading-4 text-[var(--espresso)]"
           >
             {unread > 9 ? "9+" : unread}
           </span>

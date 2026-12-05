@@ -188,12 +188,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap",
       },
-      // The favicon is the flat, single-ink cut of the R tile: a gradient and
-      // a gloss are mud at 16px, so `generate-icons.mjs` renders these without
-      // the lighting. The larger icons carry the full material, for the home
-      // screen and for anything that asks for a real app icon.
+      // The favicon is the single-ink cut of the monogram: the two-tone weave
+      // is mud at 16px, so `public/brand/savo-favicon.svg` keeps one ink. The
+      // larger icons carry the bronze ribbon, for the home screen and for
+      // anything that asks for a real app icon.
       //
       // Only `rel`/`href` descriptors belong here. A `{ name, content }`
       // descriptor — `theme-color`, `apple-mobile-web-app-title` — is written
@@ -202,7 +202,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // hydration error. Both of those values live in `manifest.webmanifest`
       // instead, which is where the platform actually reads them from.
       { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
-      { rel: "apple-touch-icon", href: "/icon-192.png" },
+      { rel: "icon", type: "image/png", href: "/favicon-32x32.png", sizes: "32x32" },
+      { rel: "icon", type: "image/png", href: "/favicon-16x16.png", sizes: "16x16" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
     /*

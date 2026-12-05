@@ -74,7 +74,7 @@ function ReleaseNotesPage() {
                 <li key={release.version}>
                   <article className="rounded-2xl border border-border bg-card p-5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h2 className="font-display text-xl text-cream">{release.title}</h2>
+                      <h2 className="font-display text-xl text-foreground">{release.title}</h2>
                       <p className="text-xs text-muted-foreground">
                         <span className="font-mono">{release.version}</span> ·{" "}
                         <time dateTime={release.published_at}>
@@ -94,7 +94,7 @@ function ReleaseNotesPage() {
                         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
                           <Sparkles className="size-3.5" aria-hidden /> New and improved
                         </p>
-                        <ul className="mt-2 space-y-1.5 text-sm text-cream/85">
+                        <ul className="mt-2 space-y-1.5 text-sm text-foreground/85">
                           {release.highlights.map((item) => (
                             <li key={item} className="flex items-start gap-2">
                               <span className="mt-2 size-1.5 shrink-0 rounded-full bg-positive" />
@@ -110,7 +110,7 @@ function ReleaseNotesPage() {
                         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
                           <Wrench className="size-3.5" aria-hidden /> Fixed
                         </p>
-                        <ul className="mt-2 space-y-1.5 text-sm text-cream/85">
+                        <ul className="mt-2 space-y-1.5 text-sm text-foreground/85">
                           {release.fixes.map((item) => (
                             <li key={item} className="flex items-start gap-2">
                               <span className="mt-2 size-1.5 shrink-0 rounded-full bg-caution" />

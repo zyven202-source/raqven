@@ -75,16 +75,16 @@ function bodyHtml(solution) {
 
   return [
     BODY_START,
-    `<div data-seo-prerender style="background:#0e1613;color:#f4f1ea;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.6">`,
+    `<div data-seo-prerender style="background:#f7f2ea;color:#2b241f;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.6">`,
     `<main style="max-width:44rem;margin:0 auto">`,
-    `<p style="margin:0 0 .75rem;color:#10b981;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase">SAVO · ${escapeHtml(solution.eyebrow)}</p>`,
+    `<p style="margin:0 0 .75rem;color:#6f5838;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase">SAVO · ${escapeHtml(solution.eyebrow)}</p>`,
     `<h1 style="margin:0 0 1rem;font-size:2rem;line-height:1.15">${escapeHtml(solution.h1)}</h1>`,
     `<p style="margin:0 0 1.25rem">${escapeHtml(solution.lead)}</p>`,
     sections,
     `<h2>What it does not do</h2><p>${escapeHtml(solution.honest)}</p>`,
     related ? `<h2>Also part of SAVO</h2><ul>${related}</ul>` : "",
-    `<p style="margin:1.75rem 0 0;font-size:.9rem"><a href="/solutions" style="color:#10b981">All solutions</a> · ${nav}</p>`,
-    `<p style="margin:.75rem 0 0;font-size:.9rem"><a href="/guest" style="color:#10b981">Try the guest preview</a> · <a href="/auth/signup" style="color:#10b981">Open your shop</a></p>`,
+    `<p style="margin:1.75rem 0 0;font-size:.9rem"><a href="/solutions" style="color:#6f5838">All solutions</a> · ${nav}</p>`,
+    `<p style="margin:.75rem 0 0;font-size:.9rem"><a href="/guest" style="color:#6f5838">Try the guest preview</a> · <a href="/auth/signup" style="color:#6f5838">Open your shop</a></p>`,
     `</main></div>`,
     `<script>document.currentScript.previousElementSibling.remove();document.currentScript.remove();</script>`,
     BODY_END,
@@ -187,17 +187,17 @@ write(
     noindex: false,
     body: [
       BODY_START,
-      `<div data-seo-prerender style="background:#0e1613;color:#f4f1ea;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.6">`,
+      `<div data-seo-prerender style="background:#f7f2ea;color:#2b241f;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.6">`,
       `<main style="max-width:44rem;margin:0 auto">`,
       `<h1 style="margin:0 0 1rem;font-size:2rem;line-height:1.15">The jobs a shop does, one page each.</h1>`,
       `<p style="margin:0 0 1.25rem">Each page takes one part of running a shop — the shelf, the counter, the day&rsquo;s numbers, the money owed — and says exactly how SAVO handles it, including what it refuses to pretend.</p>`,
       `<ul>${pages
         .map(
           (page) =>
-            `<li><a href="/solutions/${escapeHtml(page.slug)}" style="color:#10b981">${escapeHtml(page.navLabel)}</a> — ${escapeHtml(page.lead)}</li>`,
+            `<li><a href="/solutions/${escapeHtml(page.slug)}" style="color:#6f5838">${escapeHtml(page.navLabel)}</a> — ${escapeHtml(page.lead)}</li>`,
         )
         .join("")}</ul>`,
-      `<p style="margin:1.75rem 0 0;font-size:.9rem"><a href="/guest" style="color:#10b981">Try the guest preview</a> · <a href="/features" style="color:#10b981">Features</a> · <a href="/pricing" style="color:#10b981">Pricing</a></p>`,
+      `<p style="margin:1.75rem 0 0;font-size:.9rem"><a href="/guest" style="color:#6f5838">Try the guest preview</a> · <a href="/features" style="color:#6f5838">Features</a> · <a href="/pricing" style="color:#6f5838">Pricing</a></p>`,
       `</main></div>`,
       `<script>document.currentScript.previousElementSibling.remove();document.currentScript.remove();</script>`,
       BODY_END,

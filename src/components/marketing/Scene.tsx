@@ -10,30 +10,26 @@ import { Banknote, Boxes, HandCoins, ReceiptText, ScanLine } from "lucide-react"
  * sign up. So the composition shows the *shape* of the product — a till, a
  * receipt, a stock row — and labels the parts instead of inventing values.
  *
- * **How it is built.** Layers of glass at different depths over the emerald
- * field, with one object in focus (the receipt) and the rest behind it. All
- * shapes are CSS; nothing is an image, so it is sharp at any size, costs no
- * request and inherits the brand tokens.
+ * **How it is built.** Plain shapes and hairlines in the brand palette. Nothing
+ * is an image, so it is sharp at any size, costs no request and inherits the
+ * design tokens.
  */
 export function TillScene() {
   return (
     <div className="relative mx-auto w-full max-w-md lg:max-w-none" aria-hidden>
-      <div className="savo-halo -top-6 left-10 size-64 bg-[var(--savo-mint)]/25" />
-
-      {/* The till: the object the eye lands on first. */}
-      <div className="savo-glass-a relative rounded-[28px] p-5">
+      {/* The till. */}
+      <div className="relative rounded-2xl border border-border bg-card p-5 shadow-[var(--depth-3)]">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-cream/60">
-            <ScanLine className="size-3.5 text-[var(--savo-mint)]" />
+          <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <ScanLine className="size-3.5 text-[var(--brand-accent)]" />
             Point of sale
           </span>
-          <span className="rounded-full border border-[var(--savo-mint)]/30 bg-[var(--savo-mint)]/10 px-2.5 py-1 text-[10px] font-medium text-[var(--savo-mint)]">
+          <span className="rounded-full border border-[var(--brand-accent)]/30 px-2.5 py-1 text-[10px] font-medium text-[var(--brand-accent)]">
             Ready
           </span>
         </div>
 
-        {/* The basket: labelled rows, deliberately without invented money. */}
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-5 space-y-2">
           {[
             { icon: Boxes, label: "Product added to the basket", note: "scanned" },
             { icon: Banknote, label: "Cash · Card · Mobile money · Credit", note: "payment" },
@@ -41,73 +37,63 @@ export function TillScene() {
           ].map((row) => (
             <li
               key={row.label}
-              className="flex items-center gap-3 rounded-xl border border-[var(--brand-line)] bg-[var(--brand-raised)] px-3 py-2.5"
+              className="flex items-center gap-3 rounded-lg border border-border bg-background px-3 py-2.5"
             >
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--savo-emerald)]/40 text-[var(--savo-mint)]">
+              <span className="grid size-8 shrink-0 place-items-center rounded-md bg-secondary text-foreground">
                 <row.icon className="size-4" />
               </span>
-              <span className="min-w-0 flex-1 text-[13px] leading-snug text-cream/90">
+              <span className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">
                 {row.label}
               </span>
-              <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-cream/40">
+              <span className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
                 {row.note}
               </span>
             </li>
           ))}
         </ul>
 
-        <div className="mt-4 flex items-center justify-between rounded-xl bg-[var(--savo-mint)] px-3.5 py-2.5 text-[var(--savo-night)]">
+        <div className="mt-5 flex items-center justify-between rounded-lg bg-primary px-3.5 py-3 text-primary-foreground">
           <span className="text-[13px] font-semibold">Take payment</span>
-          <span className="text-[11px] font-medium opacity-70">one tap</span>
+          <span className="text-[11px] font-medium opacity-60">one tap</span>
         </div>
       </div>
 
-      {/*
-        The receipt: the record the sale leaves behind. It sits in the flow and
-        is pulled up over the till's bottom padding by a few pixels — enough to
-        read as a separate sheet, not enough to cover the "Take payment" bar.
-        An earlier version hung off the corner at `-bottom-10`, which looks
-        better in isolation and hides the primary action underneath it.
-        Below `sm` it drops straight into the flow with no pull at all, because
-        at 320px the overlap landed on the basket labels.
-      */}
-      <div className="savo-glass-b mt-3 w-full rounded-2xl p-3.5 sm:-mt-6 sm:ml-6 sm:w-44 sm:rotate-[-3deg]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream/55">
+      {/* The receipt the sale leaves behind. */}
+      <div className="mt-3 w-full rounded-xl border border-border bg-card p-3.5 sm:-mt-6 sm:ml-6 sm:w-44 sm:-rotate-2">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
           <ReceiptText className="size-3" />
           Receipt
         </div>
-        <div className="mt-2.5 space-y-1.5">
+        <div className="mt-3 space-y-1.5">
           {[64, 78, 52, 70].map((width, index) => (
             <span
               key={width}
-              className="block h-1.5 rounded-full bg-cream/25"
-              style={{ width: `${width}%`, opacity: 1 - index * 0.16 }}
+              className="block h-1.5 rounded-sm bg-[var(--sand)]"
+              style={{ width: `${width}%`, opacity: 1 - index * 0.17 }}
             />
           ))}
         </div>
-        <div className="mt-3 border-t border-dashed border-cream/20 pt-2 text-[9px] uppercase tracking-[0.16em] text-cream/40">
+        <div className="mt-3 border-t border-dashed border-border pt-2 text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
           Shop copy
         </div>
       </div>
 
-      {/* Stock, behind the till: depth without noise. Raised clear of the
-          "Ready" pill it used to sit on top of. */}
-      <div className="savo-glass-c absolute -right-4 -top-16 hidden w-36 rotate-[5deg] rounded-2xl p-3 sm:block">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--savo-mint)]">
-          <Boxes className="size-3" />
-          Stock
+      {/* Stock, behind the till: depth without noise. */}
+      <div className="absolute -right-3 -top-12 hidden w-36 rotate-2 rounded-xl border border-border bg-[var(--surface-warm)] p-3 sm:block">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--brand-accent)]">
+          <Boxes className="size-3" /> Stock
         </div>
-        <div className="mt-2 space-y-1.5">
-          <span className="block h-1.5 w-4/5 rounded-full bg-[var(--savo-mint)]/40" />
-          <span className="block h-1.5 w-3/5 rounded-full bg-[var(--savo-mint)]/25" />
-          <span className="block h-1.5 w-2/3 rounded-full bg-[var(--savo-mint)]/20" />
+        <div className="mt-2.5 space-y-1.5">
+          <span className="block h-1.5 w-4/5 rounded-sm bg-[var(--brand-accent)]/50" />
+          <span className="block h-1.5 w-3/5 rounded-sm bg-[var(--brand-accent)]/30" />
+          <span className="block h-1.5 w-2/3 rounded-sm bg-[var(--brand-accent)]/20" />
         </div>
       </div>
     </div>
   );
 }
 
-/** A closing band: one sentence, one action, the same field as the hero. */
+/** A closing band: one sentence, one action, on the espresso ground. */
 export function ClosingCta({
   title,
   description,
@@ -120,24 +106,25 @@ export function ClosingCta({
   secondary?: { to: string; label: string };
 }) {
   return (
-    <section className="on-field relative border-t border-[var(--brand-line)] bg-[var(--brand-surface)]">
-      <div className="relative mx-auto w-full max-w-3xl px-5 py-20 text-center">
-        <h2 className="text-balance-tight font-display text-3xl font-semibold leading-tight sm:text-4xl">
+    <section className="bg-[var(--espresso)] text-cream">
+      <div className="mx-auto w-full max-w-3xl px-5 py-20 text-center sm:py-24">
+        <span aria-hidden className="mx-auto block h-px w-10 bg-[var(--brand-accent)]" />
+        <h2 className="mt-8 text-balance-tight font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[2.75rem]">
           {title}
         </h2>
-        <p className="mx-auto mt-4 max-w-md text-[0.9375rem] leading-relaxed text-cream/70">
+        <p className="mx-auto mt-5 max-w-md text-[0.9375rem] leading-relaxed text-cream/60">
           {description}
         </p>
-        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             to={primary.to}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--savo-mint)] px-6 text-[0.9375rem] font-semibold text-[var(--savo-night)] transition-transform duration-200 hover:-translate-y-0.5"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-[var(--sand)] px-7 text-[0.9375rem] font-semibold text-[var(--espresso)] transition-colors hover:bg-cream"
           >
             {primary.label}
           </Link>
           <Link
             to={secondary.to}
-            className="inline-flex h-12 items-center justify-center rounded-full border border-[var(--brand-line)] bg-[var(--brand-raised)] px-6 text-[0.9375rem] font-medium text-cream transition-colors hover:bg-[var(--brand-surface)]"
+            className="inline-flex h-12 items-center justify-center rounded-full border border-cream/25 px-7 text-[0.9375rem] font-medium text-cream transition-colors hover:border-cream/60"
           >
             {secondary.label}
           </Link>

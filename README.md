@@ -81,68 +81,59 @@ Components use semantic classes (`bg-primary`, `text-muted-foreground`,
 
 | Token            | Value       | Use                          |
 | ---------------- | ----------- | ---------------------------- |
-| Deep Green       | `#0B2E23`   | `--background`, the ground   |
-| Deep Emerald     | `#064E3B`   | `--ink-deep`, on light controls |
-| Emerald          | `#10B981`   | `--ink-soft`, `--positive`, focus ring, the mark |
-| Gold Accent      | `#F59E0B`   | `--champagne`/`--accent`, the mark's fold, taglines |
-| Primary text     | `#F0FDF4`   | `--ink`, `--foreground`      |
-| Secondary text   | `#A7C4B5`   | `--muted-foreground`         |
+| Espresso         | `#29211C`   | `--primary`, `--ink`, headings, primary actions, the opening band |
+| Bronze           | `#927653`   | `--brand-accent`, `--ink-soft`, eyebrows, rules, accents |
+| Sand             | `#CBB99F`   | `--mint`, quiet fills, reversed CTA on espresso |
+| Parchment        | `#F7F2EA`   | `--background`, the page     |
+| Warm surface     | `#EAE0D3`   | `--sunken`, grouping bands   |
+| Body text        | `#2B241F`   | `--foreground`               |
+| Muted text       | `#6D6154`   | `--muted-foreground`         |
 
-The palette is **dark emerald end to end**: the page itself is the deep
-green ground, text is pale, and glass surfaces are translucent emerald with
-white hairlines. Champagne is the approved **gold accent** — the one warm
-colour in the product, reserved for focus, selection and the brand's own
-highlights. `--ink` and `--ink-soft` keep their names but carry luminous
-values, so `text-ink` and `bg-ink` invert correctly on the dark ground. The
-values live as oklch tokens in `src/styles.css`; the hexes here are anchors
-only.
+The palette is **Espresso Bronze end to end**: a warm parchment page, espresso
+type and primary actions, bronze accents and a single espresso band per screen.
+Depth is a hairline and one small contact shadow — no gradients, no glass, no
+glow. Status colours are deliberately muted so a shop's figures stay the
+loudest thing on screen. Values live as custom properties in `src/styles.css`;
+the hexes here are anchors only. The full guide, including logo clear space and
+asset sizes, is `docs/brand-guide.md`.
 
-Type: **Fraunces** for headings, **Manrope** for body.
+Type: **Fraunces** for headings, **Manrope** for body and the wordmark
+(ExtraBold, uppercase).
 
-### The mark
+### The emblem
 
-SAVO's identity is a **drawn symbol** — the Savo mark: one continuous stroke
-that sweeps over an upper bowl, through the centre and round a lower bowl,
-stroked in champagne on the deep-emerald tile. It is geometry, not typeset
-text: two tangent arcs, one ink, recognisable at sixteen pixels.
+SAVO's identity is the approved monogram: an interlocking ribbon `S` — three
+horizontal runs joined by two tight turns, cut diagonally at the top right and
+the bottom left. The upper run is espresso, the middle bronze, the lower espresso
+again, so the ribbon reads as woven. It holds at sixteen pixels, prints in one
+ink for the favicon, and works reversed out of espresso for the app tile.
 
-`src/components/brand/` holds it:
+`src/components/brand/` holds the code side:
 
 | File               | What it is                                                                              |
 | ------------------ | --------------------------------------------------------------------------------------- |
-| `mark-geometry.ts` | **The brand data.** The tile's geometry, the brand colours, and the mark's path — the numbers every renderer shares. |
-| `AppIcon.tsx`      | The mark tile as an SVG: emerald ground, gloss and rim, the stroke in champagne.         |
-| `Logo.tsx`         | Identity: the mark tile by default, tile + wordmark where there is room, a bare champagne mark on dark grounds. |
+| `mark-geometry.ts` | **The brand data.** The ribbon's path, the tile geometry and the palette.                 |
+| `Logo.tsx`         | Identity: the emblem plus wordmark, a reversed cut for espresso grounds, and `compact` for dense chrome. |
+| `AppIcon.tsx`      | The shipped app tile, for loading and empty states.                                       |
+| `public/brand/*.svg`| The vector sources: primary/reversed lockups, standalone emblem, maskable and favicon cuts, social card. |
 
-**Why a symbol.** The mark is a stroked path on the 24-unit grid, so it has no
-font dependency: it renders identically in the browser, in headless Chromium,
-and inside a receipt file printed from a phone with no network. The same path
-serves the 16-pixel favicon and the 512-pixel store icon without a second
-drawing, and it holds up in one ink, in monochrome, on light or dark ground.
-
-**One composition, every placement.** The mark tile appears as: the splash and
-sign-in screens (`Logo` with the wordmark), the navigation and dashboard header
-(`Logo compact`), the receipt header (the same path inlined into the printable
-file so it prints from a phone with no network), the empty, error and loading
-states, and the favicon and app icon.
+**One composition, every placement.** The emblem appears as: the navigation and
+sign-in lockup (`Logo`), the dashboard header (`Logo compact`), the receipt
+header, the empty/error/loading states, and the favicon and app icon.
 
 ### The app icon and favicon
 
-The raster files in `public/` are rendered from the same composition the React
-`AppIcon` draws: the emerald tile with its gloss and rim, the stroke of the
-Savo mark in champagne. `scripts/generate-icons.mjs` launches headless
-Chromium and screenshots the SVG per size — there is no font to wait for,
-because the mark is a path — with PNG frames wrapped into `favicon.ico`.
-There is no image library and no geometry pipeline to drift: every renderer
-imports the same `mark-geometry.ts`.
+Every raster in `public/` is rendered from the vectors in `public/brand/` by
+`scripts/generate-brand-assets.mjs` — no hand-edited PNGs. It produces the PWA
+icons (`any` and `maskable`), the 180px Apple touch icon, 16/32 favicons packed
+into a real three-frame `favicon.ico`, the Android launcher aliases and the
+1200×630 social card. The script needs the two brand faces for text and reads
+them from `.fonts/` through `FONTCONFIG_FILE` when they are not installed.
 
-`verify-app-icon.mjs` decodes the served files through Chromium's own PNG
-decoder and asserts what must be true of any honest rendering: rounded corners
-are transparent, the mark is a substantial champagne population centred in a
-dark-emerald tile, it reads taller than wide, and the 16px favicon frame still
-holds real mark pixels. The browser acceptance suite (`verify-ui-acceptance`)
-repeats the measurements against the bytes the server actually serves, so the
-verified file and the shipped file cannot be different files.
+`scripts/verify-brand-assets.mjs` asserts the result: every file exists at its
+expected size, the ICO really contains three frames, the maskable artwork stays
+inside the Android safe zone, the emblem's pixels still carry espresso,
+parchment and sand, the manifest lists every icon, and no legacy icon remains.
 
 ### The PWA layer
 
@@ -768,7 +759,7 @@ bun scripts/verify-float-bar.mjs        # the floating bar's real geometry
 bun scripts/verify-glass.mjs            # the glass system's shape, statically
 bun scripts/verify-glass-ui.mjs         # the glass in a browser, and its contrast
 bun scripts/verify-contrast.mjs         # WCAG AA on rendered pixels, every screen
-bun scripts/verify-app-icon.mjs         # the R-tile icons, decoded and measured
+bun scripts/verify-brand-assets.mjs     # icon sizes, ICO frames, safe zone, palette
 bun scripts/verify-csv.mjs              # the CSV writer, read back through a real parser
 bun scripts/verify-seo.mjs              # title, description, Open Graph, JSON-LD, alt text
 bun scripts/cleanup-test-shops.mjs      # remove the shops those runs created (--delete)

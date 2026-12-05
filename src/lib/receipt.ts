@@ -191,34 +191,34 @@ export function receiptHtml(
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Receipt ${esc(sale.receipt_number)} — ${esc(shop.name)}</title>
 <style>
-  /* SAVO Signature: one ink for the thermal head, emerald only as a rule. */
+  /* SAVO Signature: one ink for the thermal head, bronze only as a rule. */
   @page { margin: 4mm; }
   * { box-sizing: border-box; }
   body {
     margin: 0 auto; padding: 9px 8px;
     width: ${width}mm; max-width: 100%;
     font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-    font-size: 10.5px; line-height: 1.5; color: #14201c; background: #fff;
+    font-size: 10.5px; line-height: 1.5; color: #2b241f; background: #fff;
     font-variant-numeric: tabular-nums;
   }
-  .band { border-top: 3px solid #0f6b52; padding-top: 6px; }
-  .kicker { font-size: 8px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #0f6b52; text-align: center; }
+  .band { border-top: 3px solid #29211c; padding-top: 6px; }
+  .kicker { font-size: 8px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #6f5838; text-align: center; }
   h1 { font-size: 13px; margin: 3px 0 1px; text-align: center; letter-spacing: .05em; text-transform: uppercase; }
-  .muted { color: #55635d; }
+  .muted { color: #6d6154; }
   .centre { text-align: center; }
   .right { text-align: right; }
-  hr { border: 0; border-top: 1px solid #ccd8d2; margin: 7px 0; }
+  hr { border: 0; border-top: 1px solid #ded2c0; margin: 7px 0; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 1px 0; vertical-align: top; }
   td.name { font-weight: 700; padding-top: 5px; }
-  .label { color: #55635d; }
-  .total { font-size: 13px; font-weight: 700; border-top: 1.5px solid #14201c; }
+  .label { color: #6d6154; }
+  .total { font-size: 13px; font-weight: 700; border-top: 1.5px solid #2b241f; }
   .total td { padding-top: 4px; }
-  .state { margin: 4px 0 0; text-align: center; font-size: 8.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0f6b52; }
+  .state { margin: 4px 0 0; text-align: center; font-size: 8.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #6f5838; }
   .logo { display: block; margin: 0 auto 6px; max-height: 48px; max-width: 70%; object-fit: contain; }
   .mark { display: block; margin: 0 auto 5px; }
   footer { margin-top: 9px; text-align: center; font-size: 9.5px; }
-  footer .sig { margin-top: 3px; color: #55635d; font-size: 8.5px; letter-spacing: .08em; }
+  footer .sig { margin-top: 3px; color: #6d6154; font-size: 8.5px; letter-spacing: .08em; }
 </style>
 </head>
 <body>

@@ -152,22 +152,22 @@ export function receiptDocumentHtml(doc: OrderDocument, logoUrl: string | null):
   body {
     margin: 0 auto; width: ${width}mm; max-width: 100%; padding: 10px 9px;
     font-family: "Helvetica Neue", Arial, sans-serif;
-    font-size: 10.5px; line-height: 1.45; color: #14201c; background: #fff;
+    font-size: 10.5px; line-height: 1.45; color: #2B241F; background: #fff;
   }
-  .band { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #0f6b52; padding-bottom: 5px; }
+  .band { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 2px solid #29211C; padding-bottom: 5px; }
   .brand { font-size: 13px; font-weight: 700; letter-spacing: .02em; }
-  .doc { font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #0f6b52; }
-  .meta { margin-top: 6px; font-size: 9.5px; color: #4b5a54; }
-  .state { display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 999px; background: ${settled ? "#e7f5ee" : "#f3f1e7"}; color: ${settled ? "#0f6b52" : "#7a5a12"}; font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .doc { font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #29211C; }
+  .meta { margin-top: 6px; font-size: 9.5px; color: #6B5B4C; }
+  .state { display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 999px; background: ${settled ? "#EAE0D3" : "#EAE0D3"}; color: ${settled ? "#29211C" : "#927653"}; font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 1px 0; vertical-align: top; }
   .right { text-align: right; }
-  .muted { color: #55635d; }
+  .muted { color: #6B5B4C; }
   .item td { padding-top: 5px; font-weight: 600; }
   hr { border: 0; border-top: 1px solid #d9e2dd; margin: 7px 0; }
-  .total { font-size: 12px; font-weight: 700; border-top: 1.5px solid #14201c; padding-top: 4px; }
-  .note { margin-top: 7px; padding: 6px 7px; background: #f6f7f5; border-left: 2px solid #0f6b52; font-size: 9px; color: #4b5a54; }
-  footer { margin-top: 8px; text-align: center; font-size: 9px; color: #55635d; }
+  .total { font-size: 12px; font-weight: 700; border-top: 1.5px solid #2B241F; padding-top: 4px; }
+  .note { margin-top: 7px; padding: 6px 7px; background: #F7F2EA; border-left: 2px solid #29211C; font-size: 9px; color: #6B5B4C; }
+  footer { margin-top: 8px; text-align: center; font-size: 9px; color: #6B5B4C; }
   .logo { display: block; max-height: 40px; max-width: 60%; object-fit: contain; margin-bottom: 4px; }
 </style>
 </head>

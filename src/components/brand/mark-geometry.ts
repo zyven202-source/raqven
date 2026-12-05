@@ -1,97 +1,60 @@
 /**
  * SAVO's brand data, in one place.
  *
- * The identity is a drawn monogram, not a typeset letter: one continuous
- * stroke that forms a P — a straight stem and a single round bowl — with the
- * terminals cut flat against the tangent so the shape reads as engineered
- * rather than written. It is legible at 16 pixels, prints on a receipt in one
- * ink, and works as an outline on paper or reversed out of forest green.
+ * The identity is the approved monogram: an interlocking ribbon `S` — three
+ * horizontal runs joined by two tight turns — cut diagonally at the top right
+ * and the bottom left. The upper run is espresso, the middle bronze, the lower
+ * espresso again, so the ribbon reads as woven rather than drawn in one ink.
+ * It holds at 16 pixels and works reversed out of espresso.
  *
- * This file keeps the numbers every rendering shares — the tile geometry, the
- * brand colours, and the mark's own path — so the React components and the
- * raster icons in `public/` cannot drift apart. It is data, not a component.
+ * The vectors in `public/brand/` are the source of truth; these constants are
+ * the palette and the path that anything drawn in code must share with them.
+ * This file is data, not a component.
  */
 
-/** The square the icon is drawn in. */
-export const VIEW_BOX = 24;
+/** The square every asset is drawn in. */
+export const VIEW_BOX = 512;
 
-/**
- * The tile the mark sits in. A rounded square, deliberately plain: the
- * identity is the mark, and the tile is only its ground.
- */
+/** The tile the monogram sits in, for the app icon. */
 export const CONTAINER = {
-  /** Corner radius in viewBox units (5.4/24 ≈ the CSS `rounded-xl` ratio). */
-  cornerRadius: 5.4,
+  /** Corner radius in the 512-unit viewBox (116/512 ≈ the CSS squircle). */
+  cornerRadius: 116,
 } as const;
 
 /**
- * The brand colours, by name, for anything that cannot read CSS variables.
- * The palette is SAVO's: forest green, deep green, soft mint, warm cream.
+ * The Espresso Bronze palette.
+ *
+ * Names are semantic where the product uses them (ink, cream) and literal where
+ * the brand does (espresso, bronze, sand), so neither a component nor an asset
+ * has to guess.
  */
 export const BRAND = {
-  /** Deep forest — the darkest ground. #09291F */
-  deep: "#09291f",
-  /** Forest — the tile. #123C2D */
-  ink: "#123c2d",
-  /** The near-black foot of the tile's gradient. */
-  night: "#061e17",
-  /** Soft mint — the mark on the tile, and the lightest green. #DDEBDD */
-  mint: "#ddebdd",
-  /** The lit top-left of the tile. #236B49 */
-  glow: "#236b49",
-  /** Supporting green — the mark when it is drawn in ink. #236B49 */
-  letter: "#236b49",
-  /** Warm cream — the page, and the mark's highlight. #F7F5EE */
-  cream: "#f7f5ee",
-  /** Pure white, for the gloss stops. */
-  white: "#ffffff",
+  /** Primary — the tile, headings, primary actions. #29211C */
+  espresso: "#29211c",
+  /** The deepest ground. #1C1613 */
+  espressoDeep: "#1c1613",
+  /** Secondary — bronze: accents, rules, marks. #927653 */
+  bronze: "#927653",
+  /** Tertiary — sand: quiet fills and the label. #CBB99F */
+  sand: "#cbb99f",
+  /** Background — warm paper. #F7F2EA */
+  parchment: "#f7f2ea",
+  /** Surface — the warm card tone. #EAE0D3 */
+  surface: "#eae0d3",
+  /** Body text. #2B241F */
+  text: "#2b241f",
 } as const;
 
 /**
- * How the mark's stroke is painted when detail is on: mint at the top of the
- * bowl, warm cream across the middle — one soft highlight, no second hue.
- */
-export const MARK_PAINT = {
-  x1: 12,
-  y1: 3,
-  x2: 12,
-  y2: 14,
-  stops: [
-    { offset: "0%", color: BRAND.mint },
-    { offset: "55%", color: BRAND.cream },
-    { offset: "100%", color: BRAND.mint },
-  ],
-} as const;
-
-/**
- * The mark itself: a P, stroked as one path on the 24-unit grid.
+ * The ribbon, as one stroked path on the 512 grid.
  *
- * Geometry, in full, so it can be reasoned about without a renderer:
- *
- * - The stem rises at x ≈ 8.1 from y 20.2 to y 4.1 — full height, so the
- *   monogram fills the tile's optical box the way a capital does.
- * - The bowl is a single arc springing from the top of the stem, round to
- *   the right and returning to the stem at y ≈ 12.9 — slightly more than
- *   half the stem's height, which is what keeps it reading as a P and not as
- *   a lowercase p or a flag.
- * - Terminals are cut flat, so each end sits on the tangent and the shape
- *   looks drawn rather than handwritten.
- * - The ink box is x 8.1–19.4, y 4.1–20.2: taller than wide, with real margin
- *   inside the tile, so the same path serves the 16-pixel favicon and the
- *   512-pixel app icon without a second drawing.
- *
- * A stroked path has no font dependency, so this renders identically in the
- * browser and in a receipt file printed from a phone with no network.
+ * `path` is the centre line; `stroke` is the ribbon's thickness. Drawn with
+ * `stroke-linecap="butt"` and `stroke-linejoin="round"` it produces the mark's
+ * silhouette, which is what the receipt header and other in-app surfaces need
+ * at small sizes.
  */
 export const MARK = {
-  /**
-   * A receipt, drawn as one stroked path on the 24-unit grid: the paper, its
-   * torn lower edge, and three ruled lines. It is what the product is — a
-   * record of a sale — and it prints in one ink on a thermal receipt.
-   */
-  path: "M6.5 3.2h11v16.6l-2.2-1.5-2.2 1.5-2.2-1.5-2.2 1.5L6.5 19.8z M9.4 8.2h5.2 M9.4 11.4h5.2 M9.4 14.6h3.4",
-  /** Stroke width in viewBox units. */
-  stroke: 1.5,
-  /** Rounded terminals: a printed mark, not a typeface. */
-  linecap: "round" as const,
+  path: "M 420 100 H 200 A 53 53 0 0 0 200 206 H 320 A 53 53 0 0 1 320 312 H 20",
+  stroke: 86,
+  linecap: "butt" as const,
 } as const;

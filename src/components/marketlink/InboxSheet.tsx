@@ -34,12 +34,12 @@ export function InboxButton({ enabled }: { enabled: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="press relative grid size-10 place-items-center rounded-full text-cream/80 transition-colors hover:bg-[var(--brand-raised)] hover:text-cream"
+        className="press relative grid size-10 place-items-center rounded-full text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground"
         aria-label={unread > 0 ? `Inbox, ${unread} unread` : "Inbox"}
       >
         <Bell className="size-4" aria-hidden />
         {unread > 0 ? (
-          <span className="tnum absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--brand-primary)] px-1 text-[10px] font-bold leading-4 text-[#04140e]">
+          <span className="tnum absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-[var(--brand-primary)] px-1 text-[10px] font-bold leading-4 text-ink">
             {unread > 9 ? "9+" : unread}
           </span>
         ) : null}
@@ -80,7 +80,7 @@ function InboxSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: b
               className={cn(
                 "press h-9 rounded-full border px-3.5 text-xs font-medium",
                 tab === value
-                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                   : "border-[var(--brand-line)] text-muted-foreground",
               )}
             >

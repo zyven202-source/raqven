@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { ErrorState, LoadingState, PageContainer, PageHeader } from "@/components/app/AppChrome";
@@ -72,6 +72,7 @@ function SettingsPage() {
   const [location, setLocation] = useState("");
   const [phone, setPhone] = useState("");
   const [logoPath, setLogoPath] = useState<string | null>(null);
+  const [logoFileName, setLogoFileName] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
   const [footerText, setFooterText] = useState("");
@@ -137,6 +138,7 @@ function SettingsPage() {
 
   async function handleLogo(file: File | null) {
     if (!file) return;
+    setLogoFileName(file.name);
     setUploading(true);
     try {
       const path = await uploadImage(STORAGE_BUCKETS.shopLogos, shopId, file);
@@ -294,15 +296,35 @@ function SettingsPage() {
               alt={`${name.trim() || "Shop"} logo`}
               className="size-12 shrink-0 rounded-lg"
             />
-            <Input
-              id="settings-logo"
-              type="file"
-              accept="image/*"
-              className="h-12"
-              onChange={(event) => void handleLogo(event.target.files?.[0] ?? null)}
-            />
+            <div className="min-w-0 flex-1">
+              {/*
+                A native file input renders the browser's own "Choose File —
+                No file chosen" control, which is the one piece of system chrome
+                that cannot be styled and reads as unfinished on a settings
+                screen. The input stays in the DOM for the picker and the
+                keyboard; the visible control is a label pointing at it.
+              */}
+              <label
+                htmlFor="settings-logo"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium transition-colors hover:bg-sunken"
+              >
+                <Upload className="size-4 text-muted-foreground" aria-hidden />
+                Choose an image
+              </label>
+              <input
+                id="settings-logo"
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => void handleLogo(event.target.files?.[0] ?? null)}
+              />
+              <p className="mt-1.5 truncate text-xs text-muted-foreground">
+                {uploading
+                  ? "Uploading…"
+                  : (logoFileName ?? (logoPath ? "Current logo" : "PNG, JPG or WebP"))}
+              </p>
+            </div>
           </div>
-          {uploading ? <p className="text-xs text-muted-foreground">Uploading…</p> : null}
         </Field>
 
         <Button type="submit" className="h-12 w-full" disabled={updateShop.isPending}>

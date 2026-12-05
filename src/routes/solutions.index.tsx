@@ -75,7 +75,7 @@ function SolutionsIndexPage() {
                   <span className="grid size-10 place-items-center rounded-full bg-sunken text-ink-soft">
                     <Icon className="size-4" aria-hidden />
                   </span>
-                  <h2 className="mt-4 font-display text-xl text-cream">{solution.navLabel}</h2>
+                  <h2 className="mt-4 font-display text-xl text-foreground">{solution.navLabel}</h2>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
                     {solution.metaDescription}
                   </p>

@@ -23,15 +23,15 @@ export function MarketShell({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b border-[var(--brand-line)] bg-[var(--brand-surface)] pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-40 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
           <Link to="/" aria-label="SAVO home" className="shrink-0">
-            <Logo tone="light" />
+            <Logo />
           </Link>
           <span className="h-5 w-px bg-[var(--brand-line)]" aria-hidden />
           <Link
             to="/market"
-            className="flex items-center gap-1.5 text-sm font-medium text-cream/80 transition-colors hover:text-cream"
+            className="flex items-center gap-1.5 text-sm font-medium text-foreground/70 transition-colors hover:text-foreground"
           >
             <ShoppingBag className="size-4" aria-hidden />
             Marketplace
@@ -42,7 +42,7 @@ export function MarketShell({
             {!loading && user ? (
               <Link
                 to="/dashboard"
-                className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-cream/80 transition-colors hover:bg-[var(--brand-raised)] hover:text-cream"
+                className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground"
                 aria-label="Back to your workspace"
               >
                 <LayoutGrid className="size-3.5" aria-hidden />
@@ -54,14 +54,14 @@ export function MarketShell({
                 <InboxButton enabled={Boolean(user)} />
                 <Link
                   to="/account/lists"
-                  className="grid size-10 place-items-center rounded-full text-cream/80 transition-colors hover:bg-[var(--brand-raised)] hover:text-cream"
+                  className="grid size-10 place-items-center rounded-full text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground"
                   aria-label="Shopping lists"
                 >
                   <ListChecks className="size-4" aria-hidden />
                 </Link>
                 <Link
                   to="/account/orders"
-                  className="grid size-10 place-items-center rounded-full text-cream/80 transition-colors hover:bg-[var(--brand-raised)] hover:text-cream"
+                  className="grid size-10 place-items-center rounded-full text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground"
                   aria-label="Your account and orders"
                 >
                   <User className="size-4" aria-hidden />
@@ -70,7 +70,7 @@ export function MarketShell({
             ) : (
               <Link
                 to="/account/orders"
-                className="rounded-full px-3 py-1.5 text-xs font-medium text-cream/80 transition-colors hover:bg-[var(--brand-raised)] hover:text-cream"
+                className="rounded-full px-3 py-1.5 text-xs font-medium text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground"
               >
                 My requests
               </Link>
@@ -78,7 +78,7 @@ export function MarketShell({
             {!loading && !user ? (
               <Link
                 to="/auth/login"
-                className="rounded-full bg-[var(--brand-primary)] px-3.5 py-1.5 text-xs font-semibold text-[#04140e]"
+                className="rounded-full bg-[var(--brand-primary)] px-3.5 py-1.5 text-xs font-semibold text-ink"
               >
                 Sign in
               </Link>

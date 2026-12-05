@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SAVO">
+  <title>SAVO</title>
+  <desc>The SAVO monogram cut to one ink so it survives a 16px browser tab.</desc>
+  <defs>
+    <mask id="flags" maskUnits="userSpaceOnUse" x="-20" y="-20" width="104" height="104">
+      <rect x="-20" y="-20" width="104" height="104" fill="#fff"/>
+      <polygon points="-20,-20 90,-20 90,17 44,17" fill="#000"/>
+      <polygon points="-20,32 14,32 4,58 -20,58" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#29211C"/>
+  <g transform="translate(32 32) scale(0.133) translate(-196.5 -206)" mask="url(#flags)">
+    <path d="M 420 100 H 200 A 53 53 0 0 0 200 206 H 320 A 53 53 0 0 1 320 312 H 20" fill="none" stroke="#F7F2EA" stroke-width="86" stroke-linecap="butt" stroke-linejoin="round"/>
+  </g>
+</svg>

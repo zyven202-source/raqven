@@ -11,7 +11,7 @@ import { Banknote, Boxes, HandCoins, ScanLine } from "lucide-react";
  *      page that jumps from `<h1>` to `<h4>` because the type scale looked
  *      better is a page a screen reader cannot navigate.
  *   2. **The eyebrow carries the label, the heading carries the sentence.** The
- *      label is small caps and quiet; the heading is the thing a person reads.
+ *      label is small caps and bronze; the heading is the thing a person reads.
  */
 export function SectionHeading({
   eyebrow,
@@ -26,8 +26,11 @@ export function SectionHeading({
 }) {
   return (
     <div className={className}>
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-soft">{eyebrow}</p>
-      <h2 className="mt-3 max-w-2xl text-balance-tight font-display text-[1.875rem] font-semibold leading-[1.12] tracking-[-0.01em] text-cream sm:text-[2.25rem]">
+      <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brand-accent)]">
+        <span aria-hidden className="h-px w-7 bg-[var(--brand-accent)]" />
+        {eyebrow}
+      </p>
+      <h2 className="mt-5 max-w-2xl text-balance-tight font-display text-[1.9rem] font-semibold leading-[1.12] tracking-[-0.02em] text-foreground sm:text-[2.4rem]">
         {title}
       </h2>
       {description ? (

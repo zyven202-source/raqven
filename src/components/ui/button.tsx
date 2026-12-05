@@ -12,7 +12,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[var(--brand-primary)] text-[#04140e] hover:bg-[#0ea472]",
+        default: "bg-[var(--brand-primary)] text-primary-foreground hover:bg-[var(--brand-accent)]",
         destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         // Outline and secondary are the everyday glass controls: level 2, so
         // they sit quietly inside the level 1 surfaces they appear on.

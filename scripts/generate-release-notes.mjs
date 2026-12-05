@@ -139,12 +139,12 @@ const releaseHtml = releases.length
 
 const body = [
   "<!--seo-body:start-->",
-  `<div data-seo-prerender style="background:#0e1613;color:#f4f1ea;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.6">`,
+  `<div data-seo-prerender style="background:#f7f2ea;color:#2b241f;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:2.5rem 1.5rem;line-height:1.6">`,
   `<main style="max-width:44rem;margin:0 auto">`,
   `<h1 style="margin:0 0 1rem;font-size:2rem;line-height:1.15">What changed, and when.</h1>`,
   `<p style="margin:0 0 1.5rem">SAVO publishes a note after an update is live, not before. Each one is written from the changes that release actually made, and the same list appears in the notification bell inside the app.</p>`,
   releaseHtml,
-  `<p style="margin:1.75rem 0 0;font-size:.9rem"><a href="/" style="color:#10b981">SAVO</a> · <a href="/features" style="color:#10b981">Features</a> · <a href="/solutions" style="color:#10b981">Solutions</a> · <a href="/guest" style="color:#10b981">Guest preview</a></p>`,
+  `<p style="margin:1.75rem 0 0;font-size:.9rem"><a href="/" style="color:#6f5838">SAVO</a> · <a href="/features" style="color:#6f5838">Features</a> · <a href="/solutions" style="color:#6f5838">Solutions</a> · <a href="/guest" style="color:#6f5838">Guest preview</a></p>`,
   `</main></div>`,
   `<script>document.currentScript.previousElementSibling.remove();document.currentScript.remove();</script>`,
   "<!--seo-body:end-->",

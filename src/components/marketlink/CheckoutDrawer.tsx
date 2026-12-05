@@ -393,7 +393,7 @@ export function CheckoutDrawer({
                         className={cn(
                           "press rounded-lg border px-3 py-2.5 text-sm font-medium",
                           fulfillment === option
-                            ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[#04140e]"
+                            ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-ink"
                             : "border-[var(--brand-line)] bg-[var(--brand-surface)] text-foreground",
                         )}
                       >

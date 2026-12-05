@@ -127,25 +127,25 @@ export function MarketReceiptSheet({
           </p>
         ) : doc ? (
           <>
-            <article className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-[var(--brand-line)] bg-white text-[#14201c] shadow-[0_16px_40px_-24px_rgb(0_0_0/0.45)]">
-              <header className="flex items-baseline justify-between border-b-2 border-[#0f6b52] px-4 pb-2 pt-4">
+            <article className="mx-auto w-full max-w-sm overflow-hidden rounded-lg border border-[var(--brand-line)] bg-white text-[#2B241F] shadow-[0_16px_40px_-24px_rgb(0_0_0/0.45)]">
+              <header className="flex items-baseline justify-between border-b-2 border-[#29211C] px-4 pb-2 pt-4">
                 <div className="min-w-0">
                   {doc.shop.show_logo && logoUrl ? (
                     <img src={logoUrl} alt="" className="mb-1 max-h-8 object-contain" />
                   ) : null}
                   <p className="truncate text-[13px] font-bold tracking-tight">{doc.shop.name}</p>
                 </div>
-                <p className="shrink-0 text-[9px] font-bold uppercase tracking-[0.16em] text-[#0f6b52]">
+                <p className="shrink-0 text-[9px] font-bold uppercase tracking-[0.16em] text-[#29211C]">
                   {doc.document}
                 </p>
               </header>
 
               <div className="px-4 py-3">
-                <div className="text-[10px] leading-relaxed text-[#4b5a54]">
+                <div className="text-[10px] leading-relaxed text-[#6B5B4C]">
                   {doc.shop.header_text ? <p>{doc.shop.header_text}</p> : null}
                   {doc.shop.location ? <p>{doc.shop.location}</p> : null}
                   {doc.shop.phone ? <p>{doc.shop.phone}</p> : null}
-                  <p className="tnum mt-1 text-[#14201c]">
+                  <p className="tnum mt-1 text-[#2B241F]">
                     {doc.reference} · {formatDateTime(doc.created_at)}
                   </p>
                 </div>
@@ -153,7 +153,7 @@ export function MarketReceiptSheet({
                 <span
                   className={cn(
                     "mt-2 inline-block rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em]",
-                    settled ? "bg-[#e7f5ee] text-[#0f6b52]" : "bg-[#f3f1e7] text-[#7a5a12]",
+                    settled ? "bg-[#EAE0D3] text-[#29211C]" : "bg-[#EAE0D3] text-[#927653]",
                   )}
                 >
                   {settled
@@ -161,15 +161,15 @@ export function MarketReceiptSheet({
                     : MARKETLINK_STATUS_LABEL[doc.status as MarketOrderState]}
                 </span>
 
-                <ul className="mt-3 divide-y divide-[#eef2ef] border-y border-[#eef2ef]">
+                <ul className="mt-3 divide-y divide-[#E4D8C8] border-y border-[#E4D8C8]">
                   {doc.items.map((item, index) => (
                     <li key={`${item.name}-${index}`} className="py-2">
                       <p className="text-[11px] font-semibold leading-snug">{item.name}</p>
-                      <div className="tnum flex justify-between text-[10px] text-[#55635d]">
+                      <div className="tnum flex justify-between text-[10px] text-[#6B5B4C]">
                         <span>
                           {Number(item.quantity)} × {formatMoney(item.unit_price, doc.currency)}
                         </span>
-                        <span className="text-[#14201c]">
+                        <span className="text-[#2B241F]">
                           {formatMoney(item.line_total, doc.currency)}
                         </span>
                       </div>
@@ -179,32 +179,32 @@ export function MarketReceiptSheet({
 
                 <dl className="mt-2 space-y-0.5 text-[10.5px]">
                   <div className="flex justify-between">
-                    <dt className="text-[#55635d]">Subtotal</dt>
+                    <dt className="text-[#6B5B4C]">Subtotal</dt>
                     <dd className="tnum">{formatMoney(doc.subtotal, doc.currency)}</dd>
                   </div>
                   {doc.delivery_fee !== null ? (
                     <div className="flex justify-between">
-                      <dt className="text-[#55635d]">Delivery</dt>
+                      <dt className="text-[#6B5B4C]">Delivery</dt>
                       <dd className="tnum">{formatMoney(doc.delivery_fee, doc.currency)}</dd>
                     </div>
                   ) : null}
-                  <div className="mt-1 flex justify-between border-t-[1.5px] border-[#14201c] pt-1 text-[12px] font-bold">
+                  <div className="mt-1 flex justify-between border-t-[1.5px] border-[#2B241F] pt-1 text-[12px] font-bold">
                     <dt>Total</dt>
                     <dd className="tnum">{formatMoney(doc.total, doc.currency)}</dd>
                   </div>
                 </dl>
 
-                <p className="mt-2 border-l-2 border-[#0f6b52] bg-[#f6f7f5] px-2 py-1.5 text-[9.5px] leading-relaxed text-[#4b5a54]">
+                <p className="mt-2 border-l-2 border-[#29211C] bg-[#F7F2EA] px-2 py-1.5 text-[9.5px] leading-relaxed text-[#6B5B4C]">
                   {paymentLine(doc)}
                 </p>
 
                 {doc.dispute_reason ? (
-                  <p className="mt-2 text-[9.5px] leading-relaxed text-[#8a3b1e]">
+                  <p className="mt-2 text-[9.5px] leading-relaxed text-[#8A4B2E]">
                     Dispute: {doc.dispute_reason}
                   </p>
                 ) : null}
 
-                <footer className="mt-3 border-t border-[#eef2ef] pt-2 text-center text-[9px] text-[#55635d]">
+                <footer className="mt-3 border-t border-[#E4D8C8] pt-2 text-center text-[9px] text-[#6B5B4C]">
                   <p>{doc.shop.footer_text || "Thank you for supporting this seller."}</p>
                   <p className="mt-0.5">SAVO Signature · not proof of online payment</p>
                 </footer>

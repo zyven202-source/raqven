@@ -33,7 +33,7 @@ export function PhotoBanner({
         className="h-28 w-full object-cover sm:h-32"
         style={{ objectPosition: photo.focal }}
       />
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,17,16,0.15),rgba(11,17,16,0.86))]" />
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(41,33,28,0.15),rgba(41,33,28,0.86))]" />
       <p className="absolute inset-x-4 bottom-3 text-sm font-medium text-[var(--foreground)]">
         {caption}
       </p>

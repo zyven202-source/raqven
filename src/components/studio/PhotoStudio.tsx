@@ -58,7 +58,7 @@ const PRESETS: Preset[] = [
   { id: "sand", label: "Sand", colour: "#e7d8c3" },
   { id: "grey", label: "Studio grey", colour: "#e9e9e6" },
   { id: "sage", label: "Sage", colour: "#dfe7dd" },
-  { id: "emerald", label: "SAVO emerald", colour: "#0d3b2e" },
+  { id: "espresso", label: "SAVO espresso", colour: "#29211c" },
   { id: "charcoal", label: "Charcoal", colour: "#1d2420" },
   { id: "sunrise", label: "Sunrise", gradient: ["#ffe9c9", "#ffb27a"] },
   { id: "sky", label: "Soft sky", gradient: ["#e8f1ff", "#b7d2f2"] },

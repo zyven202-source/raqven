@@ -48,3 +48,7 @@ supabase/.temp/
 # Local screenshots and scratch output from verification runs.
 artifacts/
 /freebuff-sites-build/
+
+# Local brand fonts used only when rasterising the logo assets
+.fonts/
+.fontcache/

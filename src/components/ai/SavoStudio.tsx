@@ -2,7 +2,11 @@ import { useCallback, useMemo, useState } from "react";
 import { Check, Copy, Download, Loader2, RotateCcw, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { ASSISTANT_ICON_DOWNLOAD, ASSISTANT_ICON_SRC, SavoMascot } from "@/components/ai/SavoMascot";
+import {
+  ASSISTANT_ICON_DOWNLOAD,
+  ASSISTANT_ICON_SRC,
+  SavoMascot,
+} from "@/components/ai/SavoMascot";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -84,7 +88,12 @@ const DURATIONS: Option[] = [
   { value: "Under 100 words", label: "Under 100 words" },
 ];
 
-const VARIATIONS = ["Original", "Shorter, harder hook", "Different opening scene", "More practical, less emotional"];
+const VARIATIONS = [
+  "Original",
+  "Shorter, harder hook",
+  "Different opening scene",
+  "More practical, less emotional",
+];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -192,34 +201,49 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
   const [copied, setCopied] = useState(false);
   const [assetsOpen, setAssetsOpen] = useState(false);
 
-  const generate = useCallback(async (nextVariation?: string) => {
-    if (pending) return;
-    setPending(true);
-    setError(null);
-    try {
-      const result = await generateStudioDraft({
-        goal,
-        audience,
-        platform,
-        format,
-        duration,
-        tone,
-        language,
-        feature,
-        details,
-        variation: nextVariation ?? variation,
-      });
-      setDraft(result.studio);
-    } catch (cause) {
-      setError(
-        cause instanceof AiError
-          ? cause
-          : new AiError("Studio could not write that. Try again.", "internal"),
-      );
-    } finally {
-      setPending(false);
-    }
-  }, [audience, details, duration, feature, format, goal, language, pending, platform, tone, variation]);
+  const generate = useCallback(
+    async (nextVariation?: string) => {
+      if (pending) return;
+      setPending(true);
+      setError(null);
+      try {
+        const result = await generateStudioDraft({
+          goal,
+          audience,
+          platform,
+          format,
+          duration,
+          tone,
+          language,
+          feature,
+          details,
+          variation: nextVariation ?? variation,
+        });
+        setDraft(result.studio);
+      } catch (cause) {
+        setError(
+          cause instanceof AiError
+            ? cause
+            : new AiError("Studio could not write that. Try again.", "internal"),
+        );
+      } finally {
+        setPending(false);
+      }
+    },
+    [
+      audience,
+      details,
+      duration,
+      feature,
+      format,
+      goal,
+      language,
+      pending,
+      platform,
+      tone,
+      variation,
+    ],
+  );
 
   const markdown = useMemo(() => (draft ? draftToMarkdown(draft) : ""), [draft]);
 
@@ -244,7 +268,12 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
 
       <div className="mt-3 space-y-2.5">
         <Field label="Objective">
-          <input value={goal} onChange={(event) => setGoal(event.target.value)} className={inputClass} maxLength={200} />
+          <input
+            value={goal}
+            onChange={(event) => setGoal(event.target.value)}
+            className={inputClass}
+            maxLength={200}
+          />
         </Field>
         <Field label="Audience">
           <input
@@ -257,7 +286,11 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
 
         <div className="grid grid-cols-2 gap-2.5">
           <Field label="Platform">
-            <select value={platform} onChange={(event) => setPlatform(event.target.value)} className={inputClass}>
+            <select
+              value={platform}
+              onChange={(event) => setPlatform(event.target.value)}
+              className={inputClass}
+            >
               {PLATFORMS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -266,7 +299,11 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
             </select>
           </Field>
           <Field label="Format">
-            <select value={format} onChange={(event) => setFormat(event.target.value)} className={inputClass}>
+            <select
+              value={format}
+              onChange={(event) => setFormat(event.target.value)}
+              className={inputClass}
+            >
               {FORMATS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -275,7 +312,11 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
             </select>
           </Field>
           <Field label="Length">
-            <select value={duration} onChange={(event) => setDuration(event.target.value)} className={inputClass}>
+            <select
+              value={duration}
+              onChange={(event) => setDuration(event.target.value)}
+              className={inputClass}
+            >
               {DURATIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -284,7 +325,11 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
             </select>
           </Field>
           <Field label="Tone">
-            <select value={tone} onChange={(event) => setTone(event.target.value)} className={inputClass}>
+            <select
+              value={tone}
+              onChange={(event) => setTone(event.target.value)}
+              className={inputClass}
+            >
               {TONES.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -293,7 +338,11 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
             </select>
           </Field>
           <Field label="Language">
-            <select value={language} onChange={(event) => setLanguage(event.target.value)} className={inputClass}>
+            <select
+              value={language}
+              onChange={(event) => setLanguage(event.target.value)}
+              className={inputClass}
+            >
               {LANGUAGES.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -302,7 +351,11 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
             </select>
           </Field>
           <Field label="Feature">
-            <select value={feature} onChange={(event) => setFeature(event.target.value)} className={inputClass}>
+            <select
+              value={feature}
+              onChange={(event) => setFeature(event.target.value)}
+              className={inputClass}
+            >
               {FEATURES.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
@@ -330,9 +383,14 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
       </div>
 
       {error ? (
-        <div role="alert" className="mt-3 rounded-lg border border-caution/30 bg-caution-soft/60 px-3 py-2.5 text-sm">
+        <div
+          role="alert"
+          className="mt-3 rounded-lg border border-caution/30 bg-caution-soft/60 px-3 py-2.5 text-sm"
+        >
           <p className="font-medium">
-            {error.code === "rate_limited" ? "Studio is at its limit" : "Studio couldn't write that"}
+            {error.code === "rate_limited"
+              ? "Studio is at its limit"
+              : "Studio couldn't write that"}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{error.message}</p>
           <Button variant="outline" size="sm" className="mt-2" onClick={() => void generate()}>
@@ -361,7 +419,10 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
           {draft.scenes && draft.scenes.length > 0 ? (
             <ol className="mt-2.5 space-y-2">
               {draft.scenes.map((scene: AiStudioScene, index) => (
-                <li key={index} className="rounded-md border border-glass-line bg-background/30 p-2.5 text-sm">
+                <li
+                  key={index}
+                  className="rounded-md border border-glass-line bg-background/30 p-2.5 text-sm"
+                >
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Scene {scene.scene ?? index + 1} · {scene.duration ?? "—"}
                   </p>
@@ -373,7 +434,8 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
                   ) : null}
                   {scene.onScreen ? (
                     <p className="mt-1 text-xs text-muted-foreground">
-                      <span className="font-medium text-foreground">On screen:</span> {scene.onScreen}
+                      <span className="font-medium text-foreground">On screen:</span>{" "}
+                      {scene.onScreen}
                     </p>
                   ) : null}
                   {scene.transition || scene.sound ? (
@@ -425,7 +487,13 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
             <Button
               variant="outline"
               size="sm"
-              onClick={() => download(`savo-studio-${slug(draft.title ?? feature)}.md`, markdown, "text/markdown")}
+              onClick={() =>
+                download(
+                  `savo-studio-${slug(draft.title ?? feature)}.md`,
+                  markdown,
+                  "text/markdown",
+                )
+              }
             >
               <Download /> Markdown
             </Button>
@@ -435,7 +503,24 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
               onClick={() =>
                 download(
                   `savo-studio-${slug(draft.title ?? feature)}.json`,
-                  JSON.stringify({ brief: { goal, audience, platform, format, duration, tone, language, feature, details }, draft }, null, 2),
+                  JSON.stringify(
+                    {
+                      brief: {
+                        goal,
+                        audience,
+                        platform,
+                        format,
+                        duration,
+                        tone,
+                        language,
+                        feature,
+                        details,
+                      },
+                      draft,
+                    },
+                    null,
+                    2,
+                  ),
                   "application/json",
                 )
               }
@@ -482,18 +567,20 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
               The canonical character, as a scalable file
             </span>
           </span>
-          <span className="text-xs font-medium text-muted-foreground">{assetsOpen ? "Hide" : "Open"}</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            {assetsOpen ? "Hide" : "Open"}
+          </span>
         </button>
 
         {assetsOpen ? (
           <div className="mt-2.5">
             <div className="flex items-center gap-3">
-              <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-emerald-950/40 ring-1 ring-glass-line">
+              <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-secondary/70 ring-1 ring-border">
                 <SavoMascot className="size-12" />
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                The assistant&rsquo;s artwork, used unchanged at every size. Use it whole — no crops,
-                no recolours.
+                The assistant&rsquo;s artwork, used unchanged at every size. Use it whole — no
+                crops, no recolours.
               </p>
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -504,8 +591,8 @@ export function SavoStudio({ isOwner, shopId }: { isOwner: boolean; shopId: stri
               </Button>
             </div>
             <p className="mt-1.5 text-[11px] text-muted-foreground">
-              Media generation (images, voice, video) is not connected. Studio writes the prompts and
-              scripts; it never claims a file was generated.
+              Media generation (images, voice, video) is not connected. Studio writes the prompts
+              and scripts; it never claims a file was generated.
             </p>
           </div>
         ) : null}

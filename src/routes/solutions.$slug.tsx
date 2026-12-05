@@ -123,7 +123,7 @@ function SolutionPage() {
           <div className="space-y-10">
             {solution.sections.map((section) => (
               <section key={section.heading}>
-                <h2 className="font-display text-[1.5rem] leading-tight text-cream sm:text-[1.75rem]">
+                <h2 className="font-display text-[1.5rem] leading-tight text-foreground sm:text-[1.75rem]">
                   {section.heading}
                 </h2>
                 <p className="mt-3 text-[0.9375rem] leading-relaxed text-muted-foreground">
@@ -131,7 +131,7 @@ function SolutionPage() {
                 </p>
                 <ul className="mt-4 space-y-2">
                   {section.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5 text-sm text-cream/85">
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-foreground/85">
                       <Check className="mt-0.5 size-4 shrink-0 text-positive" aria-hidden />
                       {point}
                     </li>

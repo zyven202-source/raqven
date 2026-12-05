@@ -165,7 +165,7 @@ export function ReceiptSheet({
         ) : payload ? (
           <>
             {/* ------------------------------------------- the receipt paper */}
-            <div className="mx-auto w-full max-w-sm rounded-md border-t-[3px] border-[#0f6b52] bg-white px-4 py-4 font-mono text-[11px] leading-relaxed text-[#14201c] tabular-nums shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)]">
+            <div className="mx-auto w-full max-w-sm rounded-md border-t-[3px] border-[#29211C] bg-white px-4 py-4 font-mono text-[11px] leading-relaxed text-[#2B241F] tabular-nums shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)]">
               <svg
                 viewBox={`0 0 ${VIEW_BOX} ${VIEW_BOX}`}
                 className="mx-auto size-6"
@@ -173,12 +173,16 @@ export function ReceiptSheet({
                 aria-hidden
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <path
-                  d={MARK.path}
-                  stroke="#000"
-                  strokeWidth={MARK.stroke}
-                  strokeLinecap={MARK.linecap}
-                />
+                <g transform="translate(33 50)">
+                  <path
+                    d={MARK.path}
+                    fill="none"
+                    stroke="#000"
+                    strokeWidth={MARK.stroke}
+                    strokeLinecap={MARK.linecap}
+                    strokeLinejoin="round"
+                  />
+                </g>
               </svg>
 
               {payload.settings?.show_logo !== false && logoUrl ? (
@@ -189,7 +193,7 @@ export function ReceiptSheet({
                 />
               ) : null}
 
-              <p className="text-center text-[8px] font-bold uppercase tracking-[0.18em] text-[#0f6b52]">
+              <p className="text-center text-[8px] font-bold uppercase tracking-[0.18em] text-[#29211C]">
                 Sales receipt
               </p>
               <p className="text-center text-[13px] font-bold uppercase tracking-wide">
@@ -205,7 +209,7 @@ export function ReceiptSheet({
                 <p className="text-center text-neutral-600">{payload.shop.phone}</p>
               ) : null}
 
-              <p className="mt-1 text-center text-[8.5px] font-bold uppercase tracking-[0.12em] text-[#0f6b52]">
+              <p className="mt-1 text-center text-[8.5px] font-bold uppercase tracking-[0.12em] text-[#29211C]">
                 {payload.payments.length > 0 || Number(payload.sale.amount_paid) > 0
                   ? "Payment recorded"
                   : Number(payload.sale.balance_due) > 0
