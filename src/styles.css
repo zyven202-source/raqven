@@ -205,13 +205,13 @@
   --glass-tile-line: #cdbca6;
   --glass-sunk: #f2ece2;
 
-  /* Marketing field: espresso, not night-green. */
+  /* Marketing field: espresso, not night-blue. */
   --savo-night: #29211c;
   --savo-night-2: #332a23;
-  --savo-emerald: #927653;
-  --savo-emerald-lit: #a98a62;
-  --savo-mint: #cbb99f;
-  --savo-mint-dim: #ddcdb6;
+  --savo-bronze: #927653;
+  --savo-bronze-lit: #a98a62;
+  --savo-sand: #cbb99f;
+  --savo-sand-dim: #ddcdb6;
   --savo-light: #f7f2ea;
   --savo-paper: #f7f2ea;
   --savo-line: #ded2c0;
@@ -499,7 +499,7 @@
  * the dashboard's summary and the till header. The name is historic; the
  * material is Espresso Bronze.
  */
-@utility band-emerald {
+@utility band-bronze {
   background-color: var(--espresso);
   color: var(--cream);
 }

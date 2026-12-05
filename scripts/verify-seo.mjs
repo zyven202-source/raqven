@@ -529,13 +529,28 @@ check(
   "every URL is absolute, on the canonical origin",
   locs.every((loc) => loc.startsWith(`${SITE_URL}/`)),
 );
+/**
+ * A sitemap URL resolves if any route file can serve it: the exact file, an
+ * `index` file for a parent path, or a `$slug` file for a one-segment child.
+ * Matching only `<path>.tsx` missed `/solutions` (served by
+ * `solutions.index.tsx`) and every solution page (served by
+ * `solutions.$slug.tsx`), so a missing page could hide behind a naming
+ * convention rather than a real gap.
+ */
+function routeExists(urlPath) {
+  const route = urlPath === "/" ? "index" : urlPath.slice(1).replace(/\//g, ".");
+  const segments = route.split(".");
+  const candidates = [`${route}.tsx`, `${route}.index.tsx`];
+  if (segments.length > 1) {
+    candidates.push(`${segments.slice(0, -1).join(".")}.$slug.tsx`);
+  }
+  return candidates.some((file) => existsSync(`src/routes/${file}`));
+}
+
 check(
   "every URL is a route that exists in src/routes",
-  sitemapPaths.every((path) => {
-    const routeFile = path === "/" ? "index" : path.slice(1).replace(/\//g, ".");
-    return existsSync(`src/routes/${routeFile}.tsx`);
-  }),
-  sitemapPaths.join(", "),
+  sitemapPaths.every(routeExists),
+  sitemapPaths.filter((path) => !routeExists(path)).join(", "),
 );
 check(
   "it lists no signed-in screen",

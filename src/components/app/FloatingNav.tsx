@@ -89,7 +89,7 @@ type TabItem = Omit<NavItem, "to"> & {
   to: Exclude<AppPath, "/dashboard">;
   /**
    * The centre of the dock: the sketch's larger middle button, which is the
-   * POS. Rendered as a raised emerald puck between the left and right pairs.
+   * POS. Rendered as a raised bronze puck between the left and right pairs.
    */
   center?: boolean;
 };
@@ -735,10 +735,10 @@ function Tab({ item, pathname }: { item: TabItem; pathname: string }) {
  *
  * Same machinery as a Tab — highlight, indicator, aria-current — so the active
  * state reads identically wherever the user is; what changes is the target
- * itself, a raised emerald puck, because on a shop counter the till IS the
+ * itself, a raised bronze puck, because on a shop counter the till IS the
  * product. The lift is mobile-only: in the desktop rail the puck sits inline
  * with its neighbours. The contact shadow is black, like every other depth
- * cue in the product — an emerald glow would be the decorative outline the
+ * cue in the product — an bronze glow would be the decorative outline the
  * brief rules out.
  */
 function CenterTab({ item, pathname }: { item: TabItem; pathname: string }) {

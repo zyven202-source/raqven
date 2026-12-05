@@ -154,7 +154,7 @@ function OverviewPage() {
       {/*
         The opening band.
 
-        This is the screen's one emerald surface — the day's takings, on a ground
+        This is the screen's one bronze surface — the day's takings, on a ground
         dark enough that the figure is the brightest thing on it. The rest of the
         dashboard is paper and hairlines. That contrast is what makes the number
         read as the answer to "how is today going?" rather than as one card among
@@ -184,7 +184,7 @@ function OverviewPage() {
       {/* --------------------------------------------------- the day's headline */}
       <section className="mb-6">
         {report ? (
-          <div className="band-emerald rounded-2xl px-5 py-5">
+          <div className="band-bronze rounded-2xl px-5 py-5">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-cream/55">

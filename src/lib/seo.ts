@@ -111,12 +111,11 @@ export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
 export const OG_IMAGE_WIDTH = "1200";
 export const OG_IMAGE_HEIGHT = "630";
 export const OG_IMAGE_ALT =
-  "SAVO — retail management software. A mint receipt mark, the word savo and the line 'Every sale. Every stock. Every number.' on a deep green field.";
+  "SAVO — retail management software. The bronze ribbon S and the SAVO wordmark with the line 'Simple. Smart. Powerful.' on an espresso field.";
 
 /** The square app icon, still the logo where a square is correct. */
 export const APP_ICON_URL = `${SITE_URL}/icon-512.png`;
-export const APP_ICON_ALT =
-  "The SAVO app icon: a mint receipt and the word savo on a shelf label, on a deep green tile.";
+export const APP_ICON_ALT = "The SAVO app icon: a bronze ribbon S on an espresso tile.";
 
 /** Every meta descriptor the home page needs, in the order crawlers read them. */
 export const HOME_META = [

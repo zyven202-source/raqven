@@ -98,7 +98,7 @@ function SupportPage() {
               href={`mailto:${BUSINESS_DETAILS.contactEmail}`}
               className="mt-4 flex items-center gap-3 text-sm font-medium text-foreground"
             >
-              <span className="grid size-9 place-items-center rounded-lg bg-[var(--brand-raised)] text-[var(--savo-mint)]">
+              <span className="grid size-9 place-items-center rounded-lg bg-[var(--brand-raised)] text-[var(--savo-sand)]">
                 <Mail className="size-4" aria-hidden />
               </span>
               {BUSINESS_DETAILS.contactEmail}
@@ -107,7 +107,7 @@ function SupportPage() {
               href={`tel:${CONTACT_PHONE}`}
               className="mt-3 flex items-center gap-3 text-sm font-medium text-foreground"
             >
-              <span className="grid size-9 place-items-center rounded-lg bg-[var(--brand-raised)] text-[var(--savo-mint)]">
+              <span className="grid size-9 place-items-center rounded-lg bg-[var(--brand-raised)] text-[var(--savo-sand)]">
                 <Phone className="size-4" aria-hidden />
               </span>
               {CONTACT_PHONE.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3")}

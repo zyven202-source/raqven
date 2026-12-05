@@ -291,7 +291,7 @@ export function SavoAiPanel({
                   {turns.map((turn, index) =>
                     turn.role === "user" ? (
                       <li key={index} className="flex justify-end">
-                        <p className="band-emerald max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-tr-sm px-3 py-2 text-sm leading-relaxed">
+                        <p className="band-bronze max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-tr-sm px-3 py-2 text-sm leading-relaxed">
                           {turn.content}
                         </p>
                       </li>

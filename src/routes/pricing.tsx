@@ -72,7 +72,7 @@ function Pricing() {
                 "No feature behind an upgrade",
               ].map((line) => (
                 <li key={line} className="flex items-center gap-2.5">
-                  <Check className="size-4 shrink-0 text-[var(--savo-mint)]" aria-hidden />
+                  <Check className="size-4 shrink-0 text-[var(--savo-sand)]" aria-hidden />
                   {line}
                 </li>
               ))}

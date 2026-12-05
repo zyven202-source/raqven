@@ -138,7 +138,7 @@ into a real three-frame `favicon.ico`, the Android launcher aliases and the
 ```bash
 node scripts/crop-brand-from-board.mjs  # cut the artwork out of the board
 node scripts/generate-brand-assets.mjs  # every PNG and favicon.ico
-node scripts/verify-brand-assets.mjs    # 27 checks on the shipped files
+node scripts/verify-brand-assets.mjs    # 29 checks on the shipped files
 ```
 
 `scripts/verify-brand-assets.mjs` asserts the result: every file exists at its

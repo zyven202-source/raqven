@@ -14,7 +14,7 @@ import { createGoogleNonce, mountGoogleButton } from "@/services/google-identity
  * **Why it is a scene, not a card on a plain page.** Signing in is the moment the
  * product stops being a website and becomes the shop's workspace. A white card
  * floating in an empty viewport says the opposite — that nobody thought about
- * this screen. So the page is built as two halves of one environment: an emerald
+ * this screen. So the page is built as two halves of one environment: a bronze
  * field on the left that establishes the brand, and a paper panel on the right
  * that holds the form. The panel is opaque on purpose: a form is a tool, and
  * translucency behind text you have to type into is a contrast problem dressed
@@ -41,9 +41,9 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
       <div className="savo-field on-field relative overflow-hidden">
         <div
           aria-hidden
-          className="savo-halo -left-16 top-8 size-72 bg-[var(--savo-emerald-lit)]/45"
+          className="savo-halo -left-16 top-8 size-72 bg-[var(--savo-bronze-lit)]/45"
         />
-        <div aria-hidden className="savo-halo right-4 top-40 size-56 bg-[var(--savo-mint)]/20" />
+        <div aria-hidden className="savo-halo right-4 top-40 size-56 bg-[var(--savo-sand)]/20" />
 
         <div className="relative mx-auto flex h-full w-full max-w-xl flex-col px-6 py-10 sm:px-10 lg:max-w-none lg:px-14 lg:py-14">
           <Link to="/" aria-label="SAVO home" className="w-fit">
@@ -51,7 +51,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
           </Link>
 
           <div className="mt-12 lg:my-auto">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--savo-mint)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--savo-sand)]">
               Welcome
             </p>
             <h2 className="mt-4 max-w-md text-balance-tight font-display text-[2rem] font-semibold leading-[1.08] tracking-[-0.02em] sm:text-[2.5rem]">
@@ -89,11 +89,11 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
 
           <ul className="mt-10 hidden gap-4 text-[13px] text-cream/60 lg:mt-auto lg:flex lg:flex-wrap">
             <li className="flex items-center gap-1.5">
-              <ShieldCheck className="size-3.5 text-[var(--savo-mint)]" aria-hidden />
+              <ShieldCheck className="size-3.5 text-[var(--savo-sand)]" aria-hidden />
               One shop, one set of books
             </li>
             <li className="flex items-center gap-1.5">
-              <Lock className="size-3.5 text-[var(--savo-mint)]" aria-hidden />
+              <Lock className="size-3.5 text-[var(--savo-sand)]" aria-hidden />
               Records kept to your shop only
             </li>
           </ul>

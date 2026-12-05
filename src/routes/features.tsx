@@ -207,7 +207,7 @@ function FeaturesPage() {
                     className="flex items-center justify-between gap-3 py-2.5 text-sm text-foreground/85 transition-colors hover:text-foreground"
                   >
                     <span className="flex items-center gap-2.5">
-                      <feature.icon className="size-4 text-[var(--savo-mint)]" aria-hidden />
+                      <feature.icon className="size-4 text-[var(--savo-sand)]" aria-hidden />
                       {feature.eyebrow}
                     </span>
                     <ArrowRight className="size-3.5 text-foreground/30" aria-hidden />
@@ -264,7 +264,7 @@ function FeaturesPage() {
                 </p>
 
                 <div className="mt-7 max-w-md border-t border-border pt-5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--savo-mint)]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--savo-sand)]">
                     What it records
                   </p>
                   <ul className="mt-3 space-y-2.5">

@@ -232,7 +232,7 @@ function MarketPage() {
     <MarketShell>
       <section className="relative isolate overflow-hidden border-b border-[var(--brand-line)] bg-[radial-gradient(90%_120%_at_50%_-20%,rgba(146,118,83,0.18),transparent_60%)]">
         {/* A real shop, not a gradient: shelves and merchandise behind a scrim
-            dark enough for emerald and cream text. The gradient underneath is
+            dark enough for bronze and cream text. The gradient underneath is
             the fallback if the photograph fails to load. */}
         <img
           src="/market/hero.jpg"

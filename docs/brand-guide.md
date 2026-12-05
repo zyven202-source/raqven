@@ -69,6 +69,13 @@ belong to a shop's ledger rather than to a generic monogram.
 - The one exception to image artwork is a thermal receipt, which prints offline
   with no image available: it draws the single-ink ribbon path in
   `mark-geometry.ts`, the same silhouette in black.
+- Size limits of the raster lockups. Both are saved at 2× (640×188 ink,
+  620×184 reversed) and every placement on the site draws them 40px tall,
+  ~136px wide, so even a 2× screen asks for ~272 device pixels from a 640-pixel
+  file. The ink cut stays sharp to roughly 160 CSS pixels wide at 2× — its
+  native crop width — and the reversed cut to about 155. Past ~68px tall the
+  artwork is being enlarged, and a placement that needed more would need a
+  larger board to cut from, not a bigger export.
 
 ## 4. Asset inventory
 
@@ -95,7 +102,7 @@ neither is ever edited by hand:
 ```bash
 node scripts/crop-brand-from-board.mjs    # art, marks, tile and card from the board
 node scripts/generate-brand-assets.mjs    # every PNG and favicon.ico
-node scripts/verify-brand-assets.mjs      # 27 assertions on the shipped files
+node scripts/verify-brand-assets.mjs      # 29 assertions on the shipped files
 ```
 
 No fonts are needed: the wordmark is part of the cropped artwork.
