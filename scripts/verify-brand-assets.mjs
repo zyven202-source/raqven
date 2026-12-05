@@ -89,6 +89,53 @@ async function main() {
     check("icon-512.png palette read", false, String(error));
   }
 
+  // The tab icon is the simplified cut. At 16 pixels the glossy tile's rim
+  // downscaled into a pale ring and the two-tone ribbon went muddy, so the tab
+  // sizes must carry rounded transparent corners, no bright rim, and real sand
+  // ink in the middle.
+  try {
+    const { data, info } = await sharp(pub("favicon-32x32.png"))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const pixel = (x, y) => {
+      const i = (y * info.width + x) * 4;
+      return {
+        alpha: data[i + 3],
+        luminance: 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2],
+      };
+    };
+    const corners = [
+      pixel(0, 0),
+      pixel(info.width - 1, 0),
+      pixel(0, info.height - 1),
+      pixel(info.width - 1, info.height - 1),
+    ];
+    check(
+      "favicon-32x32.png has transparent rounded corners",
+      corners.every((corner) => corner.alpha < 40),
+      corners.map((corner) => corner.alpha).join(","),
+    );
+
+    let brightOnRim = 0;
+    let sandInk = 0;
+    for (let y = 0; y < info.height; y += 1) {
+      for (let x = 0; x < info.width; x += 1) {
+        const { luminance } = pixel(x, y);
+        if (luminance > 120) sandInk += 1;
+        const onRim = x < 2 || y < 2 || x >= info.width - 2 || y >= info.height - 2;
+        if (onRim && luminance > 120) brightOnRim += 1;
+      }
+    }
+    check(
+      "favicon-32x32.png keeps the sand mark off the tile rim",
+      brightOnRim === 0 && sandInk > 40,
+      `${brightOnRim} bright rim px, ${sandInk} sand px`,
+    );
+  } catch (error) {
+    check("favicon tab-icon read", false, String(error));
+  }
+
   // A maskable icon is cropped by the launcher, so the monogram itself must sit
   // inside the centred 80% square. The tile is full bleed, so the ground cannot
   // be used as the background: measure the bronze and cream artwork instead.

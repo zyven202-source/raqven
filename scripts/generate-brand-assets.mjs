@@ -55,6 +55,68 @@ async function maskable(size) {
 }
 
 /**
+ * The tab icon: the mark's own silhouette, filled with one sand ink on a flat
+ * espresso square.
+ *
+ * A 16-pixel slot cannot hold the glossy tile — its rim downscales into a pale
+ * ring and the two-tone ribbon turns to mud. This cut keeps the same artwork's
+ * outline (taken from the reversed mark's alpha) and drops everything a tab
+ * cannot show: the bevel, the gradient and the second ink. It is rendered at 8×
+ * and reduced, so the diagonal cuts stay clean at 16 pixels.
+ */
+async function tabIcon(size) {
+  const scale = 8;
+  const canvas = size * scale;
+  const source = await sharp(path.join(brand, "savo-mark-light.png"))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const markHeight = Math.round(canvas * 0.64);
+  const markWidth = Math.round((markHeight * source.info.width) / source.info.height);
+  const { data, info } = await sharp(source.data, {
+    raw: { width: source.info.width, height: source.info.height, channels: 4 },
+  })
+    .resize({ width: markWidth, height: markHeight, fit: "fill" })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  // One ink: the silhouette, in sand, with the mark's own gaps left open.
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = 203;
+    data[i + 1] = 185;
+    data[i + 2] = 159;
+  }
+  const mark = await sharp(data, {
+    raw: { width: info.width, height: info.height, channels: 4 },
+  })
+    .png()
+    .toBuffer();
+
+  const radius = Math.round(canvas * 0.22);
+  const tile = Buffer.from(
+    `<svg width="${canvas}" height="${canvas}" xmlns="http://www.w3.org/2000/svg">` +
+      `<rect width="100%" height="100%" rx="${radius}" ry="${radius}" fill="${ESPRESSO}"/></svg>`,
+  );
+  const composed = await sharp(tile)
+    .png()
+    .toBuffer()
+    .then((png) =>
+      sharp(png)
+        .composite([
+          {
+            input: mark,
+            left: Math.round((canvas - info.width) / 2),
+            top: Math.round((canvas - info.height) / 2),
+          },
+        ])
+        .png()
+        .toBuffer(),
+    );
+  return sharp(composed).resize(size, size, { kernel: "lanczos3" }).png().toBuffer();
+}
+
+/**
  * A Windows ICO containing PNG frames. The container is a 6-byte header,
  * one 16-byte directory entry per frame, then the PNG payloads — the format
  * Vista and every current browser read.
@@ -97,9 +159,11 @@ async function main() {
   await render(icon, 192, "android-chrome-192x192.png");
   await render(icon, 512, "android-chrome-512x512.png");
 
-  const f16 = await render(icon, 16, "favicon-16x16.png");
-  const f32 = await render(icon, 32, "favicon-32x32.png");
-  const f48 = await sharp(icon).resize(48, 48).flatten({ background: ESPRESSO }).png().toBuffer();
+  const f16 = await tabIcon(16);
+  const f32 = await tabIcon(32);
+  const f48 = await tabIcon(48);
+  await writeFile(path.join(pub, "favicon-16x16.png"), f16);
+  await writeFile(path.join(pub, "favicon-32x32.png"), f32);
   await writeFile(
     path.join(pub, "favicon.ico"),
     ico([

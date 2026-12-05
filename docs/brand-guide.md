@@ -61,9 +61,14 @@ belong to a shop's ledger rather than to a generic monogram.
   from `docs/brand-source/reference-board.png` by
   `scripts/crop-brand-from-board.mjs`, which keys out the board's ground so the
   same pixels sit on parchment or espresso.
-- The one exception is a thermal receipt, which prints offline with no image
-  available: it draws the single-ink ribbon path in `mark-geometry.ts`, the same
-  silhouette in black.
+- The tab icon is a deliberate simplification, not the tile shrunk: the mark's
+  own silhouette in one sand ink on a flat espresso square
+  (`tabIcon()` in `scripts/generate-brand-assets.mjs`). At 16 pixels the tile's
+  glossy rim downscaled into a pale ring and the two-tone ribbon went muddy;
+  the simplified cut holds its shape.
+- The one exception to image artwork is a thermal receipt, which prints offline
+  with no image available: it draws the single-ink ribbon path in
+  `mark-geometry.ts`, the same silhouette in black.
 
 ## 4. Asset inventory
 
@@ -76,8 +81,8 @@ belong to a shop's ledger rather than to a generic monogram.
 | `public/brand/savo-logo-light.png`                                | 620×184   | Reversed lockup for espresso grounds        |
 | `public/brand/savo-icon.png`                                      | 512×512   | App tile: bronze monogram on espresso       |
 | `public/brand/savo-social.png`                                    | 1200×630  | Social card source                          |
-| `public/favicon.ico`                                              | 16/32/48  | Browser tab                                 |
-| `public/favicon-16x16.png`, `favicon-32x32.png`                   | 16/32     | Browser tab                                 |
+| `public/favicon.ico`                                              | 16/32/48  | Browser tab, simplified cut                 |
+| `public/favicon-16x16.png`, `favicon-32x32.png`                   | 16/32     | Browser tab, simplified cut                 |
 | `public/apple-touch-icon.png`                                     | 180×180   | iOS home screen                             |
 | `public/icon-192.png`, `icon-512.png`                             | 192/512   | PWA `any` icons                             |
 | `public/icon-maskable-512.png`                                    | 512       | PWA `maskable` icon                         |
