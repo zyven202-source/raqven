@@ -1,6 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { bulkImportStock, extractStockList } from "@/services/stock-import.service";
+import {
+  bulkImportStock,
+  extractStockList,
+  stockImportStatus,
+} from "@/services/stock-import.service";
 import type { ImportRowPayload, ImportSummary } from "@/lib/stock-import";
 
 /**
@@ -11,6 +15,24 @@ import type { ImportRowPayload, ImportSummary } from "@/lib/stock-import";
  * can change — catalogue, ledger, reports and Pulse — exactly like a manual
  * product or stock write does.
  */
+/**
+ * Is the backend ready? The inventory entry point is hidden until it is.
+ *
+ * Cached briefly and never retried automatically: a failed probe means the
+ * function is not deployed, and hammering it helps nobody. Regaining focus asks
+ * again, so the button appears after a deploy without a full reload.
+ */
+export function useStockImportStatus(enabled: boolean) {
+  return useQuery({
+    queryKey: ["stock-import", "status"],
+    queryFn: stockImportStatus,
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: true,
+  });
+}
+
 export function useStockImport(shopId: string) {
   const queryClient = useQueryClient();
 

@@ -132,6 +132,46 @@ async function compressPhoto(file: File): Promise<string> {
   return dataUrl;
 }
 
+export interface StockImportStatus {
+  ready: boolean;
+  database: boolean;
+  provider: boolean;
+  model: string | null;
+  reason: string | null;
+}
+
+/**
+ * Whether this deployment can run an import at all.
+ *
+ * The inventory screen asks before it shows the entry point, so a bundle that
+ * ships ahead of the backend never offers a button that cannot work. An older
+ * `savo-ai` answers "Unknown action" and this returns not-ready.
+ */
+export async function stockImportStatus(): Promise<StockImportStatus> {
+  const notReady: StockImportStatus = {
+    ready: false,
+    database: false,
+    provider: false,
+    model: null,
+    reason: "The updated savo-ai function is not deployed yet.",
+  };
+
+  const { data, error } = await supabase.functions.invoke("savo-ai", {
+    body: { action: "stock_import_status" },
+  });
+
+  if (error || !data || typeof data !== "object") return notReady;
+
+  const payload = data as Record<string, unknown>;
+  return {
+    ready: payload["ready"] === true,
+    database: payload["database"] === true,
+    provider: payload["provider"] === true,
+    model: typeof payload["model"] === "string" ? payload["model"] : null,
+    reason: typeof payload["reason"] === "string" ? payload["reason"] : null,
+  };
+}
+
 type FunctionErrorBody = { error?: { code?: string; message?: string } };
 
 /**

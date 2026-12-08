@@ -6,6 +6,7 @@
  *   studio        advertising copy generation (JSON), no shop data needed
  *   sentiment     labels this shop's own published feedback
  *   stock_import  reads a photographed handwritten stock list with a vision model
+ *   stock_import_status  deploy probe: is the import migrated and vision-ready?
  *   status        platform-admin health and usage report (never returns secrets)
  *
  * Security model:
@@ -28,7 +29,7 @@ import {
 import { errorResponse, fail, HttpError, json, readJson, corsPreflight } from "./http.ts";
 import { knowledgeBlock, type KnowledgeEntry } from "./knowledge.ts";
 import { FOLLOWUP_SYSTEM, studioBrief, STUDIO_SYSTEM, systemPrompt } from "./prompts.ts";
-import { handleStockImport } from "./stock-import.ts";
+import { handleStockImport, resolveVisionModel } from "./stock-import.ts";
 import {
   executeTool,
   periodRange,
@@ -559,7 +560,10 @@ interface SentimentRow {
 const SENTIMENT_COLUMNS =
   "id, shop_id, customer_id, rating, body, created_at, sentiment_label, sentiment_score, sentiment_model";
 
-function parseSentiment(content: string, ids: string[]): Array<{
+function parseSentiment(
+  content: string,
+  ids: string[],
+): Array<{
   id: string;
   label: "positive" | "neutral" | "negative";
   score: number;
@@ -575,7 +579,8 @@ function parseSentiment(content: string, ids: string[]): Array<{
 
   const allowed = new Set(ids);
   const seen = new Set<string>();
-  const items: Array<{ id: string; label: "positive" | "neutral" | "negative"; score: number }> = [];
+  const items: Array<{ id: string; label: "positive" | "neutral" | "negative"; score: number }> =
+    [];
 
   for (const entry of parsed.items) {
     if (!entry || typeof entry !== "object") continue;
@@ -757,6 +762,59 @@ async function handleSentiment(input: {
 }
 
 // ---------------------------------------------------------------------------
+// stock_import_status — what the inventory screen asks before showing the
+// entry point. Cheap on purpose: it never reads a photograph, never spends
+// quota, and never writes. It answers the two questions that actually decide
+// whether an import can work: is the migration applied, and can a vision model
+// be chosen right now? An older deployment answers "Unknown action", which the
+// browser treats as not ready and hides the button.
+// ---------------------------------------------------------------------------
+
+async function handleStockImportStatus(admin: SupabaseClient): Promise<Response> {
+  const config = groqConfig();
+
+  // The batch ledger only exists after the migration. A head request triggers
+  // no rows, but a missing table is still an error PostgREST reports.
+  const { error: databaseError } = await admin.from("stock_import_batches").select("id").limit(1);
+
+  if (databaseError) {
+    return json({
+      ready: false,
+      database: false,
+      provider: config.apiKey.length > 0,
+      model: null,
+      reason: "The stock-import migration has not been applied to this database yet.",
+    });
+  }
+
+  if (!config.apiKey) {
+    return json({
+      ready: false,
+      database: true,
+      provider: false,
+      model: null,
+      reason: "GROQ_API_KEY is not set on this deployment.",
+    });
+  }
+
+  try {
+    const model = await resolveVisionModel(config.apiKey, config.model);
+    return json({ ready: true, database: true, provider: true, model, reason: null });
+  } catch (error) {
+    return json({
+      ready: false,
+      database: true,
+      provider: true,
+      model: null,
+      reason:
+        error instanceof HttpError
+          ? error.message
+          : "No image-capable Groq model could be confirmed.",
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // status (platform admin only)
 // ---------------------------------------------------------------------------
 
@@ -841,6 +899,10 @@ Deno.serve(async (req: Request) => {
 
     const clients = serverClients(accessToken);
     const user = await authenticate(clients.admin, accessToken);
+
+    if (action === "stock_import_status") {
+      return await handleStockImportStatus(clients.admin);
+    }
 
     if (action === "status") {
       return await handleStatus({

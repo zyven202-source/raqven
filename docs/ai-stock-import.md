@@ -64,29 +64,40 @@ same one the assistant uses.
 
 Optional environment:
 
-| Variable            | Purpose                                                      |
-| ------------------- | ------------------------------------------------------------ |
-| `GROQ_VISION_MODEL` | Pin a specific vision model id. Otherwise SAVO picks one.    |
+| Variable            | Purpose                                                   |
+| ------------------- | --------------------------------------------------------- |
+| `GROQ_VISION_MODEL` | Pin a specific vision model id. Otherwise SAVO picks one. |
 
 No new secret is required: the function uses the existing `GROQ_API_KEY`.
 
 ## Deploying
 
+One command applies the migration, deploys the function and smoke-tests it:
+
 ```bash
-node scripts/apply-migration.mjs supabase/migrations/20261208120000_savo_ai_stock_import.sql
-bunx supabase functions deploy savo-ai --project-ref <ref>
-bun run build
+bun run backend:deploy   # migrate + deploy + smoke
+bun run backend:smoke    # smoke only, against what is already live
 ```
 
-`SUPABASE_ACCESS_TOKEN` must be a current personal access token for the project's
-account. The token in this workspace was rejected by the Supabase Management API
-(`401 Invalid access token`), so the migration and function deploy have to be
-re-run with a refreshed token.
+`SUPABASE_ACCESS_TOKEN` in `.env.local` must be a current personal access token
+for the project's account. The script checks it before changing anything, skips
+the migration when its version is already recorded, then verifies the table, the
+RPC and RLS directly before deploying.
+
+The smoke test always checks that an unauthenticated request is refused. It then
+signs in and sends a generated price list through the vision model only when
+`SAVO_SMOKE_EMAIL` and `SAVO_SMOKE_PASSWORD` (an account in a shop) are set; it
+writes no products and stores no photograph. Without those credentials the
+command says plainly that no photograph was read.
+
+The inventory screen asks the function's `stock_import_status` action before it
+renders the AI import entry point, so a site deployed ahead of the backend shows
+no dead button — and the button appears on the next load after the command runs.
 
 ## Verification
 
 ```bash
-bun scripts/verify-stock-import.mjs   # 42 review/validation checks
+bun scripts/verify-stock-import.mjs   # 53 review/validation checks
 ```
 
 The checks cover missing and invalid prices, missing quantities, duplicates,

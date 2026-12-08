@@ -58,6 +58,7 @@ import {
   useProducts,
   useUpdateProduct,
 } from "@/hooks/useProducts";
+import { useStockImportStatus } from "@/hooks/useStockImport";
 import { formatMoney } from "@/lib/format";
 import { PhotoBanner } from "@/components/app/PhotoBanner";
 import { PHOTOGRAPHY } from "@/lib/photography";
@@ -119,6 +120,11 @@ function InventoryPage() {
   const categories = useCategories(shopId);
   const updateProduct = useUpdateProduct(shopId);
   const deleteProduct = useDeleteProduct(shopId);
+  // The AI import entry point is only real when the backend that reads the
+  // photograph is deployed. Until then there is nothing to tap, and no dead
+  // button sitting in a shopkeeper's inventory screen.
+  const importStatus = useStockImportStatus(Boolean(shopId));
+  const importReady = importStatus.data?.ready === true;
 
   const products = productsQuery.data ?? [];
   const filtered = Boolean(debouncedSearch || categoryId || lowStockOnly || includeArchived);
@@ -173,14 +179,11 @@ function InventoryPage() {
         subtitle="What is on the shelf, what it cost, and what needs reordering."
         action={
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              className="h-10"
-              disabled={!shopId}
-              onClick={() => setImportOpen(true)}
-            >
-              <Sparkles className="size-4" /> AI import
-            </Button>
+            {importReady ? (
+              <Button variant="outline" className="h-10" onClick={() => setImportOpen(true)}>
+                <Sparkles className="size-4" /> AI import
+              </Button>
+            ) : null}
             <Button
               className="h-10"
               onClick={() => {
@@ -515,12 +518,14 @@ function InventoryPage() {
         initialBarcode={newBarcode}
       />
 
-      <StockImportSheet
-        shopId={shopId}
-        currency={currency}
-        open={importOpen}
-        onOpenChange={setImportOpen}
-      />
+      {importReady ? (
+        <StockImportSheet
+          shopId={shopId}
+          currency={currency}
+          open={importOpen}
+          onOpenChange={setImportOpen}
+        />
+      ) : null}
 
       <StockMoveSheet
         shopId={shopId}
