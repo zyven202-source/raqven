@@ -1,11 +1,12 @@
 /**
  * SAVO AI — server boundary.
  *
- * One endpoint, four actions:
- *   chat       authenticated conversation with read-only, shop-scoped tools
- *   studio     advertising copy generation (JSON), no shop data needed
- *   sentiment  labels this shop's own published feedback
- *   status     platform-admin health and usage report (never returns secrets)
+ * One endpoint, five actions:
+ *   chat          authenticated conversation with read-only, shop-scoped tools
+ *   studio        advertising copy generation (JSON), no shop data needed
+ *   sentiment     labels this shop's own published feedback
+ *   stock_import  reads a photographed handwritten stock list with a vision model
+ *   status        platform-admin health and usage report (never returns secrets)
  *
  * Security model:
  *   - The caller's Supabase access token is verified against the auth server.
@@ -27,6 +28,7 @@ import {
 import { errorResponse, fail, HttpError, json, readJson, corsPreflight } from "./http.ts";
 import { knowledgeBlock, type KnowledgeEntry } from "./knowledge.ts";
 import { FOLLOWUP_SYSTEM, studioBrief, STUDIO_SYSTEM, systemPrompt } from "./prompts.ts";
+import { handleStockImport } from "./stock-import.ts";
 import {
   executeTool,
   periodRange,
@@ -50,6 +52,7 @@ interface ChatBody {
   reviewId?: unknown;
   messages?: unknown;
   studio?: unknown;
+  image?: unknown;
 }
 
 function env(name: string, fallback = ""): string {
@@ -825,7 +828,9 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return fail("bad_request", "Use POST.", 405);
 
   try {
-    const body = (await readJson(req)) as ChatBody;
+    // A compressed phone photograph is the largest body this endpoint accepts;
+    // the stock-import action re-checks the data URL before it is used.
+    const body = (await readJson(req, 6_000_000)) as ChatBody;
     const action = typeof body.action === "string" ? body.action : "chat";
 
     const header = req.headers.get("Authorization") ?? "";
@@ -866,6 +871,41 @@ Deno.serve(async (req: Request) => {
         admin: clients.admin,
         user: clients.user,
         userId: user.id,
+      });
+    }
+
+    if (action === "stock_import") {
+      // The shop is resolved from this user's membership, never from the body.
+      const shop = await resolveShop(clients.user, user.id, body["shopId"]);
+      if (!shop.shopId) {
+        return fail("bad_request", "Choose a shop before importing stock.", 400);
+      }
+
+      const gate = await consumeQuota(clients.admin, user.id, {
+        requests: 1,
+        inputTokens: 0,
+        outputTokens: 0,
+      });
+      if (!gate.allowed) {
+        return fail(
+          "rate_limited",
+          `You have used SAVO AI ${gate.requests} times today (limit ${gate.request_limit}). It resets tomorrow.`,
+          429,
+        );
+      }
+
+      return await handleStockImport({
+        image: body["image"],
+        shopId: shop.shopId,
+        shopName: shop.shopName,
+        currency: shop.currency,
+        consumeTokens: async (usage) => {
+          await consumeQuota(clients.admin, user.id, {
+            requests: 0,
+            inputTokens: usage.input,
+            outputTokens: usage.output,
+          });
+        },
       });
     }
 

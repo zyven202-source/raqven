@@ -13,9 +13,20 @@ import { HttpError } from "./http.ts";
 
 const API_BASE = "https://api.groq.com/openai/v1";
 
+/**
+ * One part of a multimodal user turn. Vision models accept an image as a
+ * base64 data URL in exactly this shape; text-only models reject it, which is
+ * why the caller resolves a vision-capable model before building the request.
+ */
+export interface ChatContentPart {
+  type: "text" | "image_url";
+  text?: string;
+  image_url?: { url: string };
+}
+
 export interface ChatMessage {
   role: "system" | "user" | "assistant" | "tool";
-  content: string;
+  content: string | ChatContentPart[];
   tool_call_id?: string;
   tool_calls?: ToolCall[];
 }
@@ -45,6 +56,7 @@ export interface Completion {
   toolCalls: ToolCall[];
   usage: ProviderUsage;
   model: string;
+  finishReason: string | null;
 }
 
 export function groqConfig(): { apiKey: string; model: string; configured: boolean } {
@@ -84,17 +96,22 @@ export async function chatCompletion(args: {
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  /** Ask the provider for a syntactically valid JSON object. */
+  jsonMode?: boolean;
 }): Promise<Completion> {
   const body: Record<string, unknown> = {
     model: args.model,
     messages: args.messages,
-    max_tokens: Math.min(Math.max(args.maxTokens ?? 800, 64), 4096),
+    max_tokens: Math.min(Math.max(args.maxTokens ?? 800, 64), 8192),
     temperature: Math.min(Math.max(args.temperature ?? 0.3, 0), 1.5),
     stream: false,
   };
   if (args.tools && args.tools.length > 0) {
     body["tools"] = args.tools;
     body["tool_choice"] = "auto";
+  }
+  if (args.jsonMode) {
+    body["response_format"] = { type: "json_object" };
   }
 
   const response = await fetchWithTimeout(`${API_BASE}/chat/completions`, {
@@ -113,6 +130,7 @@ export async function chatCompletion(args: {
     model?: string;
     usage?: { prompt_tokens?: number; completion_tokens?: number };
     choices?: Array<{
+      finish_reason?: string | null;
       message?: {
         content?: string | null;
         tool_calls?: ToolCall[];
@@ -120,7 +138,8 @@ export async function chatCompletion(args: {
     }>;
   };
 
-  const message = payload.choices?.[0]?.message;
+  const choice = payload.choices?.[0];
+  const message = choice?.message;
   return {
     content: (message?.content ?? "").trim(),
     toolCalls: Array.isArray(message?.tool_calls) ? message.tool_calls : [],
@@ -129,6 +148,7 @@ export async function chatCompletion(args: {
       output: payload.usage?.completion_tokens ?? 0,
     },
     model: payload.model ?? args.model,
+    finishReason: choice?.finish_reason ?? null,
   };
 }
 

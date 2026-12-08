@@ -10,10 +10,13 @@
  * The shipped logo is the artwork cropped from the approved board
  * (`public/brand/*.png`). This file is the one-ink rendition of that same
  * monogram for surfaces that must draw it rather than load it — a thermal
- * receipt has no network and no image, so it prints the path below. These
- * constants are the palette and the path those surfaces share. This file is
- * data, not a component.
+ * receipt has no network and no image, so it prints the path below. The path is
+ * a trace of the board's own mark (`mark-vector.ts`), not a hand-drawn
+ * approximation, so the printed silhouette is the approved shape.
+ *
+ * This file is data, not a component.
  */
+import { MARK_VECTOR } from "./mark-vector";
 
 /** The square every asset is drawn in. */
 export const VIEW_BOX = 512;
@@ -49,15 +52,16 @@ export const BRAND = {
 } as const;
 
 /**
- * The ribbon, as one stroked path on the 512 grid.
+ * The ribbon as one filled outline on the 512 grid.
  *
- * `path` is the centre line; `stroke` is the ribbon's thickness. Drawn with
- * `stroke-linecap="butt"` and `stroke-linejoin="round"` it produces the mark's
- * silhouette, which is what the receipt header and other in-app surfaces need
- * at small sizes.
+ * `path` is a closed contour set (outer shape plus the ribbon's counter), drawn
+ * with `fill-rule="evenodd"` and no stroke. It is a trace of the approved
+ * raster mark, verified against that raster by `scripts/trace-brand-mark.mjs`,
+ * so receipts and print carry the real silhouette rather than a redraw.
  */
 export const MARK = {
-  path: "M 420 100 H 200 A 53 53 0 0 0 200 206 H 320 A 53 53 0 0 1 320 312 H 20",
-  stroke: 86,
-  linecap: "butt" as const,
+  path: MARK_VECTOR.path,
+  fillRule: "evenodd" as const,
 } as const;
+
+export { MARK_VECTOR };

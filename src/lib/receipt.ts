@@ -12,17 +12,17 @@ import type { ReceiptPayload } from "@/services/sales.service";
 /**
  * SAVO's mark, for the receipt header.
  *
- * The mark is a stroked path, not a font glyph, so the receipt carries the
- * exact same symbol the app icon draws — in black, the one ink a thermal head
- * cannot lose. No image and no webfont: a receipt has to print from a phone
- * with no network, so the mark is inline SVG, not a file.
+ * The mark is a filled outline traced from the approved raster, not a font
+ * glyph or a redraw, so the receipt carries the same silhouette the icon does —
+ * in black, the one ink a thermal head cannot lose. No image and no webfont: a
+ * receipt has to print from a phone with no network, so the mark is inline SVG,
+ * not a file.
  */
 function receiptMark(size = 22) {
   return (
     `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 ${VIEW_BOX} ${VIEW_BOX}" ` +
-    `fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">` +
-    `<path d="${MARK.path}" stroke="#000" stroke-width="${MARK.stroke}" ` +
-    `stroke-linecap="${MARK.linecap}"/></svg>`
+    `fill="#000" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">` +
+    `<path d="${MARK.path}" fill-rule="${MARK.fillRule}"/></svg>`
   );
 }
 

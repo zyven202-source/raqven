@@ -169,20 +169,11 @@ export function ReceiptSheet({
               <svg
                 viewBox={`0 0 ${VIEW_BOX} ${VIEW_BOX}`}
                 className="mx-auto size-6"
-                fill="none"
+                fill="#000"
                 aria-hidden
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <g transform="translate(33 50)">
-                  <path
-                    d={MARK.path}
-                    fill="none"
-                    stroke="#000"
-                    strokeWidth={MARK.stroke}
-                    strokeLinecap={MARK.linecap}
-                    strokeLinejoin="round"
-                  />
-                </g>
+                <path d={MARK.path} fillRule={MARK.fillRule} />
               </svg>
 
               {payload.settings?.show_logo !== false && logoUrl ? (

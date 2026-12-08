@@ -171,6 +171,51 @@ async function main() {
     check("maskable safe-zone read", false, String(error));
   }
 
+  // The compact chrome tile is deliberately flat. Its corner is transparent,
+  // nothing bright touches the rim, and the reversed mark sits inside it.
+  try {
+    const { data, info } = await sharp(pub("brand/savo-tile-flat.png"))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const pixel = (x, y) => {
+      const i = (y * info.width + x) * 4;
+      return {
+        alpha: data[i + 3],
+        luminance: 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2],
+      };
+    };
+    const corners = [
+      pixel(0, 0),
+      pixel(info.width - 1, 0),
+      pixel(0, info.height - 1),
+      pixel(info.width - 1, info.height - 1),
+    ];
+    check(
+      "savo-tile-flat.png has transparent rounded corners",
+      corners.every((corner) => corner.alpha < 20),
+      corners.map((corner) => corner.alpha).join(","),
+    );
+
+    let brightOnRim = 0;
+    let sandInk = 0;
+    for (let y = 0; y < info.height; y += 1) {
+      for (let x = 0; x < info.width; x += 1) {
+        const { alpha, luminance } = pixel(x, y);
+        if (alpha > 128 && luminance > 120) sandInk += 1;
+        const onRim = x < 3 || y < 3 || x >= info.width - 3 || y >= info.height - 3;
+        if (onRim && alpha > 128 && luminance > 90) brightOnRim += 1;
+      }
+    }
+    check(
+      "savo-tile-flat.png has no bright rim and carries the sand mark",
+      brightOnRim === 0 && sandInk > 900,
+      `${brightOnRim} rim px, ${sandInk} mark px`,
+    );
+  } catch (error) {
+    check("savo-tile-flat.png read", false, String(error));
+  }
+
   // ICO: header says 3 frames, and each directory entry points inside the file.
   try {
     const ico = await readFile(pub("favicon.ico"));
@@ -196,6 +241,7 @@ async function main() {
     ["brand/savo-logo-light.png", 620, 184, true],
     ["brand/savo-mark.png", 494, 476, true],
     ["brand/savo-mark-light.png", 334, 286, true],
+    ["brand/savo-tile-flat.png", 512, 512, true],
     ["brand/savo-social.png", 1200, 630, false],
   ]) {
     try {
@@ -252,6 +298,34 @@ async function main() {
     check("public/brand holds no redrawn SVG", redrawn.length === 0, redrawn.join(", "));
   } catch (error) {
     check("public/brand readable", false, String(error));
+  }
+
+  // Receipts and print use the traced vector, not the old hand-drawn path. The
+  // trace records its own agreement with the raster and must be a filled,
+  // multi-contour outline (the ribbon has a counter).
+  try {
+    const module = await readFile(
+      path.join(root, "src", "components", "brand", "mark-vector.ts"),
+      "utf8",
+    );
+    const loops = Number(/loops: (\d+)/.exec(module)?.[1] ?? 0);
+    const fidelity = Number(/fidelity: ([0-9.]+)/.exec(module)?.[1] ?? 0);
+    const coverage = Number(/coverage: ([0-9.]+)/.exec(module)?.[1] ?? 0);
+    check(
+      "traced receipt mark is a verified outline",
+      loops >= 2 && fidelity >= 0.98 && coverage >= 0.98 && module.includes("path:"),
+      `${loops} loops, IoU ${fidelity}, coverage ${coverage}`,
+    );
+    const printSvg = await readFile(
+      path.join(root, "docs", "brand-source", "savo-mark-trace.svg"),
+      "utf8",
+    );
+    check(
+      "print mark SVG is the same filled outline",
+      printSvg.includes("<path") && printSvg.includes('fill-rule="evenodd"'),
+    );
+  } catch (error) {
+    check("traced mark readable", false, String(error));
   }
 
   // The manifest must agree with the files above.

@@ -2460,6 +2460,14 @@ export type Database = {
         }
         Returns: Json
       }
+      bulk_import_products: {
+        Args: {
+          p_client_batch_id: string
+          p_rows: Json
+          p_shop_id: string
+        }
+        Returns: Json
+      }
       record_stock_movement: {
         Args: {
           p_movement_type: Database["public"]["Enums"]["movement_type"]

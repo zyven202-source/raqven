@@ -8,6 +8,10 @@
  * cards ask for, and packs the tab icons into a real ICO container. Nothing
  * here redraws the mark.
  *
+ * It also writes `brand/savo-tile-flat.png`: the same reversed mark on a flat
+ * espresso rounded square, for the 40px compact logo in app chrome, where the
+ * glossy tile's rim turns into a pale fringe.
+ *
  *   node scripts/generate-brand-assets.mjs
  */
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -51,6 +55,38 @@ async function maskable(size) {
       },
     ])
     .png()
+    .toBuffer();
+}
+
+/**
+ * The chrome tile: the reversed mark on flat espresso, with the tile's own
+ * rounded corner. No rim, no bevel — at 40px the glossy tile's highlight reads
+ * as a grey outline around the artwork, which is exactly what this cut removes.
+ */
+async function flatTile(size) {
+  const mark = await sharp(path.join(brand, "savo-mark-light.png"))
+    .resize({ height: Math.round(size * 0.56) })
+    .png()
+    .toBuffer();
+  const meta = await sharp(mark).metadata();
+  const radius = Math.round(size * 0.222);
+  const tile = Buffer.from(
+    `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">` +
+      `<rect width="100%" height="100%" rx="${radius}" ry="${radius}" fill="${ESPRESSO}"/></svg>`,
+  );
+
+  return sharp({
+    create: { width: size, height: size, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  })
+    .composite([
+      { input: tile, left: 0, top: 0 },
+      {
+        input: mark,
+        left: Math.round((size - meta.width) / 2),
+        top: Math.round((size - meta.height) / 2),
+      },
+    ])
+    .png({ compressionLevel: 9 })
     .toBuffer();
 }
 
@@ -148,6 +184,9 @@ function ico(frames) {
 async function main() {
   await mkdir(brand, { recursive: true });
   const icon = path.join(brand, "savo-icon.png");
+
+  // Compact chrome tile — the same artwork without the glossy rim.
+  await writeFile(path.join(brand, "savo-tile-flat.png"), await flatTile(512));
 
   // Browser + PWA surfaces.
   await render(icon, 192, "icon-192.png");

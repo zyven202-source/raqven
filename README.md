@@ -118,14 +118,25 @@ off.
 
 | File                 | What it is                                                                                               |
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| `mark-geometry.ts`   | **The brand data.** The ribbon's path, the tile geometry and the palette.                                |
+| `mark-geometry.ts`   | **The brand data.** The palette, the tile geometry and the traced receipt outline.                       |
+| `mark-vector.ts`     | The mark traced once from the raster alpha, for receipts and print (not the website).                    |
 | `Logo.tsx`           | Identity: the emblem plus wordmark, a reversed cut for espresso grounds, and `compact` for dense chrome. |
 | `AppIcon.tsx`        | The shipped app tile, for loading and empty states.                                                      |
-| `public/brand/*.png` | The board crops: primary/reversed lockups, standalone marks, the app tile and the social card.           |
+| `public/brand/*.png` | The board crops: lockups, standalone marks, the app tile, the flat chrome tile and the social card.      |
 
 **One composition, every placement.** The emblem appears as: the navigation and
 sign-in lockup (`Logo`), the dashboard header (`Logo compact`), the receipt
 header, the empty/error/loading states, and the favicon and app icon.
+
+### Receipts and print
+
+A thermal receipt has no network and prints in one ink, so it cannot load a PNG.
+`scripts/trace-brand-mark.mjs` follows the alpha contour of
+`public/brand/savo-mark.png`, simplifies it, and writes
+`src/components/brand/mark-vector.ts` plus
+`docs/brand-source/savo-mark-trace.svg`. The trace is checked against the source
+raster by rasterising it and comparing (IoU ≈ 0.994 at one-pixel tolerance), so
+the printed silhouette is the board's shape rather than a second drawing.
 
 ### The app icon and favicon
 
@@ -137,16 +148,18 @@ into a real three-frame `favicon.ico`, the Android launcher aliases and the
 
 ```bash
 node scripts/crop-brand-from-board.mjs  # cut the artwork out of the board
-node scripts/generate-brand-assets.mjs  # every PNG and favicon.ico
-node scripts/verify-brand-assets.mjs    # 29 checks on the shipped files
+node scripts/generate-brand-assets.mjs  # every PNG, flat chrome tile and favicon.ico
+node scripts/trace-brand-mark.mjs       # one vector outline for receipts and print
+node scripts/verify-brand-assets.mjs    # 34 checks on the shipped files
 ```
 
 `scripts/verify-brand-assets.mjs` asserts the result: every file exists at its
 expected size, the lockups carry real transparency and the board's inks, no
 redrawn SVG cut has crept back in, the ICO really contains three frames, the
-maskable artwork stays inside the Android safe zone, the emblem's pixels still
-carry espresso and bronze, the manifest lists every icon, and no legacy icon
-remains.
+maskable artwork stays inside the Android safe zone, the compact chrome tile has
+transparent corners and no bright rim, the receipt outline is a verified trace
+of the raster, the emblem's pixels still carry espresso and bronze, the manifest
+lists every icon, and no legacy icon remains.
 
 ### The PWA layer
 
@@ -773,6 +786,7 @@ bun scripts/verify-glass.mjs            # the glass system's shape, statically
 bun scripts/verify-glass-ui.mjs         # the glass in a browser, and its contrast
 bun scripts/verify-contrast.mjs         # WCAG AA on rendered pixels, every screen
 bun scripts/verify-brand-assets.mjs     # icon sizes, ICO frames, safe zone, palette
+bun scripts/verify-stock-import.mjs     # AI import review rules, duplicates, payloads
 bun scripts/verify-csv.mjs              # the CSV writer, read back through a real parser
 bun scripts/verify-seo.mjs              # title, description, Open Graph, JSON-LD, alt text
 bun scripts/cleanup-test-shops.mjs      # remove the shops those runs created (--delete)

@@ -20,8 +20,9 @@ interface LogoProps {
  * on light grounds; the espresso cut has the cream wordmark so the name stays
  * legible on espresso.
  *
- * `compact` returns the app tile alone, which is what dense chrome (the shop
- * bar, the till header) should use: a wordmark at 36 pixels is noise.
+ * `compact` returns the flat tile alone, which is what dense chrome (the shop
+ * bar, the till header) should use: a wordmark at 36 pixels is noise, and the
+ * glossy app tile's rim reads as a pale fringe at 40px.
  *
  * `markSize` is a height utility, so the lockup keeps its aspect ratio at every
  * size.
@@ -43,7 +44,7 @@ export function Logo({
   if (compact) {
     return (
       <img
-        src="/brand/savo-icon.png"
+        src="/brand/savo-tile-flat.png"
         alt=""
         aria-hidden
         width={512}
