@@ -23,6 +23,8 @@
  *   SUPABASE_PUBLISHABLE_KEY   or VITE_SUPABASE_PUBLISHABLE_KEY
  *   SAVO_SMOKE_EMAIL           optional, enables the signed-in smoke test
  *   SAVO_SMOKE_PASSWORD        optional, enables the signed-in smoke test
+ *   SAVO_SMOKE_IMAGE           optional photograph of a real list; without it
+ *                              the smoke test draws a printed one
  *
  * Flags:
  *   --smoke-only   skip the migration and deploy; just test what is live
@@ -30,6 +32,7 @@
  * No secret is ever printed. The token stays in this process's environment.
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import sharp from "sharp";
 
 const MIGRATION_FILE = "supabase/migrations/20261208120000_savo_ai_stock_import.sql";
@@ -204,6 +207,78 @@ async function deploy() {
 // 4. Smoke tests
 // ---------------------------------------------------------------------------
 
+/**
+ * The list the smoke test reads.
+ *
+ * A real photograph is the better test, so SAVO_SMOKE_IMAGE can point at one.
+ * Otherwise a printed list is drawn here, which proves image input, JSON mode
+ * and the validator work end to end. Drawing text needs fonts on the machine
+ * running the script: without them librsvg renders a blank page and the model
+ * correctly answers that there is nothing to read, so the render is checked for
+ * ink first and a blank page is reported as a missing font, never as a
+ * backend failure.
+ */
+async function smokeImage() {
+  const photoPath = (process.env.SAVO_SMOKE_IMAGE ?? "").trim();
+  if (photoPath) {
+    let bytes;
+    try {
+      bytes = readFileSync(photoPath);
+    } catch {
+      fail(`SAVO_SMOKE_IMAGE cannot be read: ${photoPath}`);
+    }
+    const extension = photoPath.toLowerCase().split(".").pop();
+    const mimeType =
+      extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : "image/jpeg";
+    note(`using the photograph at ${photoPath}`);
+    return { mimeType, data: `data:${mimeType};base64,${bytes.toString("base64")}` };
+  }
+
+  const items = [
+    ["SUGAR 2KG", "180", "2"],
+    ["SALT 1KG", "40", "3"],
+    ["MILK 500ML", "60", "6"],
+  ];
+  const lines = items
+    .map(
+      ([name, price, qty], index) => `
+      <text x="80" y="${230 + index * 110}" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${name}</text>
+      <text x="700" y="${230 + index * 110}" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${price}</text>
+      <text x="860" y="${230 + index * 110}" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${qty}</text>`,
+    )
+    .join("");
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760">
+    <rect width="1000" height="760" fill="#ffffff"/>
+    <text x="80" y="120" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" fill="#444">PRICE LIST</text>
+    <text x="80" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#666">PRODUCT</text>
+    <text x="700" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#666">KES</text>
+    <text x="860" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#666">QTY</text>
+    ${lines}
+    <line x1="70" y1="196" x2="930" y2="196" stroke="#999" stroke-width="2"/>
+  </svg>`;
+
+  const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
+
+  // Anything actually drawn? Without a font the band that should hold the first
+  // row stays pure white, and saying so here is more useful than the model
+  // correctly answering that there is nothing to read.
+  const ink = await sharp(jpeg)
+    .extract({ left: 80, top: 205, width: 800, height: 100 })
+    .greyscale()
+    .stats();
+  if (ink.channels[0].min > 200) {
+    fail(
+      "The generated list came out blank because this machine has no fonts installed, so the model had nothing to read.\n" +
+        "    This is not a backend problem. Point SAVO_SMOKE_IMAGE at a photograph of a real list\n" +
+        "    (SAVO_SMOKE_IMAGE=/path/to/list.jpg bun run backend:smoke), or install fontconfig with a font such as DejaVu Sans and run again.",
+    );
+  }
+
+  note("using a generated printed list (SAVO_SMOKE_IMAGE uses a real photograph)");
+  return { mimeType: "image/jpeg", data: `data:image/jpeg;base64,${jpeg.toString("base64")}` };
+}
+
 async function smoke() {
   step(4, "Smoke-testing the deployed function");
 
@@ -273,39 +348,8 @@ async function smoke() {
   }
   note(`status: ready (vision model ${status.model})`);
 
-  // A generated, printed list is enough to prove image input, JSON mode and the
-  // validator work end to end. It is not a handwriting test — that needs a real
-  // photograph, which the review screen is for.
-  const items = [
-    ["SUGAR 2KG", "180", "2"],
-    ["SALT 1KG", "40", "3"],
-    ["MILK 500ML", "60", "6"],
-  ];
-  const lines = items
-    .map(
-      ([name, price, qty], index) => `
-      <text x="80" y="${230 + index * 110}" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${name}</text>
-      <text x="700" y="${230 + index * 110}" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${price}</text>
-      <text x="860" y="${230 + index * 110}" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${qty}</text>`,
-    )
-    .join("");
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760">
-    <rect width="1000" height="760" fill="#ffffff"/>
-    <text x="80" y="120" font-family="DejaVu Sans, Arial, sans-serif" font-size="34" fill="#444">PRICE LIST</text>
-    <text x="80" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#666">PRODUCT</text>
-    <text x="700" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#666">KES</text>
-    <text x="860" y="180" font-family="DejaVu Sans, Arial, sans-serif" font-size="26" fill="#666">QTY</text>
-    ${lines}
-    <line x1="70" y1="196" x2="930" y2="196" stroke="#999" stroke-width="2"/>
-  </svg>`;
-
-  const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
-  const result = await callFunction(token, {
-    action: "stock_import",
-    shopId,
-    image: { mimeType: "image/jpeg", data: `data:image/jpeg;base64,${jpeg.toString("base64")}` },
-  });
+  const image = await smokeImage();
+  const result = await callFunction(token, { action: "stock_import", shopId, image });
 
   const extracted = Array.isArray(result?.items) ? result.items : [];
   if (extracted.length === 0) {

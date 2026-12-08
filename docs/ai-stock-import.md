@@ -85,10 +85,20 @@ the migration when its version is already recorded, then verifies the table, the
 RPC and RLS directly before deploying.
 
 The smoke test always checks that an unauthenticated request is refused. It then
-signs in and sends a generated price list through the vision model only when
+signs in and sends a price list through the vision model only when
 `SAVO_SMOKE_EMAIL` and `SAVO_SMOKE_PASSWORD` (an account in a shop) are set; it
 writes no products and stores no photograph. Without those credentials the
 command says plainly that no photograph was read.
+
+The list is drawn by the script, which needs fonts on the machine running it. On
+a machine with no fonts the page renders blank, so the script checks the render
+first and reports a missing font instead of a backend failure. Point
+`SAVO_SMOKE_IMAGE` at a photograph of a real written list to smoke-test with
+handwriting instead of the drawn one:
+
+```bash
+SAVO_SMOKE_IMAGE=/path/to/list.jpg bun run backend:smoke
+```
 
 The inventory screen asks the function's `stock_import_status` action before it
 renders the AI import entry point, so a site deployed ahead of the backend shows
