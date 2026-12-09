@@ -20,8 +20,9 @@ import type { ImportRowPayload, ImportSummary } from "@/lib/stock-import";
  *
  * A single network blip must not hide the button: the probe retries once, one
  * second later. The answer is reused for a minute only, so a real "not yet"
- * recovers quickly once the deploy lands. Regaining focus asks again, so the
- * button appears after a deploy without a full reload.
+ * recovers quickly once the deploy lands. While the probe has no ready answer
+ * it asks again once a minute, and regaining focus asks at once, so the button
+ * returns without a full reload.
  */
 export function useStockImportStatus(enabled: boolean) {
   return useQuery({
@@ -32,6 +33,9 @@ export function useStockImportStatus(enabled: boolean) {
     retry: 1,
     retryDelay: 1_000,
     refetchOnWindowFocus: true,
+    // An error leaves no data behind, so this also covers a failed probe: the
+    // query tries again a minute later instead of staying hidden until reload.
+    refetchInterval: (query) => (query.state.data?.ready === true ? false : 60_000),
   });
 }
 

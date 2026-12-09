@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Archive,
+  FileSpreadsheet,
   MoreVertical,
   PackagePlus,
   Pencil,
@@ -26,6 +27,7 @@ import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { ProductFormDialog } from "@/components/app/ProductFormDialog";
 import { StockMoveSheet, type StockMoveMode } from "@/components/app/StockMoveSheet";
 import { StockImportSheet } from "@/components/inventory/StockImportSheet";
+import { BulkAddSheet } from "@/components/inventory/BulkAddSheet";
 import { StorageImage } from "@/components/app/StorageImage";
 import { BarcodeScannerSheet } from "@/components/pos/BarcodeScannerSheet";
 import {
@@ -107,6 +109,7 @@ function InventoryPage() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [newBarcode, setNewBarcode] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, 250);
   const productsQuery = useProducts({
@@ -178,7 +181,10 @@ function InventoryPage() {
         title="Stock"
         subtitle="What is on the shelf, what it cost, and what needs reordering."
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" className="h-10" onClick={() => setBulkOpen(true)}>
+              <FileSpreadsheet className="size-4" /> Bulk add
+            </Button>
             {importReady ? (
               <Button variant="outline" className="h-10" onClick={() => setImportOpen(true)}>
                 <Sparkles className="size-4" /> AI import
@@ -516,6 +522,13 @@ function InventoryPage() {
         }}
         product={editing}
         initialBarcode={newBarcode}
+      />
+
+      <BulkAddSheet
+        shopId={shopId}
+        currency={currency}
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
       />
 
       {importReady ? (

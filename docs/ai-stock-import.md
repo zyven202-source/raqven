@@ -109,7 +109,9 @@ The inventory screen asks the function's `stock_import_status` action before it
 renders the AI import entry point, so a site deployed ahead of the backend shows
 no dead button — and the button appears on the next load after the command runs.
 The answer is reused for one minute, and a failed probe retries once after a
-second, so one dropped request cannot hide the button for long.
+second, so one dropped request cannot hide the button. While the probe has no
+ready answer it checks again every minute, so after a real outage the button
+returns within a minute without a reload.
 
 ## Verification
 

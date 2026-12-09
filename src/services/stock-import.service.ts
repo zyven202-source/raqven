@@ -160,7 +160,14 @@ export async function stockImportStatus(): Promise<StockImportStatus> {
     body: { action: "stock_import_status" },
   });
 
-  if (error || !data || typeof data !== "object") return notReady;
+  // A probe that could not reach the server is an error, not a verdict. The
+  // caller retries it once, so one dropped request does not hide the button.
+  if (error) {
+    throw new Error(error.message?.trim() || "The import status could not be checked.");
+  }
+  if (!data || typeof data !== "object") {
+    throw new Error("The import status could not be read.");
+  }
 
   const payload = data as Record<string, unknown>;
   return {
