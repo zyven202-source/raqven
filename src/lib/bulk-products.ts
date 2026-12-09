@@ -2,8 +2,9 @@
  * Bulk Add Products — the spreadsheet model.
  *
  * A shopkeeper's real bulk list lives in a spreadsheet, so this module reads
- * tab-separated paste and CSV into the same four columns SAVO already stores:
- * name, quantity, buying price and selling price.
+ * tab-separated paste and CSV into the columns SAVO already stores: name,
+ * quantity, buying price and selling price, plus an optional unit. A sheet
+ * written before the unit column existed still reads as single units.
  *
  * The parser and the rules are pure and deliberately conservative: a row that
  * cannot be read is a row in error, never a row that is quietly dropped. The
@@ -11,10 +12,16 @@
  * exist so the screen can point at the exact row and field before a request is
  * made.
  */
-import type { ImportRowPayload } from "@/lib/stock-import";
+import { STOCK_UNITS, normalizeUnit, type ImportRowPayload } from "@/lib/stock-import";
 
-/** The four columns, in the order the template and pasted sheets use. */
-export const BULK_COLUMNS = ["Product Name", "Quantity", "Buying Price", "Selling Price"];
+/** The four columns every sheet must have, in the template's order. */
+export const BULK_REQUIRED_COLUMNS = ["Product Name", "Quantity", "Buying Price", "Selling Price"];
+
+/** Optional fifth column: a sheet without it still imports as single units. */
+export const BULK_UNIT_COLUMN = "Unit";
+
+/** The template's columns, in order. The last one is optional. */
+export const BULK_COLUMNS = [...BULK_REQUIRED_COLUMNS, BULK_UNIT_COLUMN];
 
 /** The database function refuses more than 100 rows in one call. */
 export const BULK_MAX_ROWS = 100;
@@ -30,6 +37,8 @@ export interface BulkRow {
   quantity: string;
   buyingPrice: string;
   sellingPrice: string;
+  /** Optional. Empty means the default unit `pc`. */
+  unit: string;
   /** A column-count or quoting problem found while reading the text. */
   parseError: string | null;
 }
@@ -65,23 +74,35 @@ const HEADER_ALIASES: string[][] = [
   ["selling price", "selling", "sell price", "price", "retail price", "sale price"],
 ];
 
+/** The optional unit column, matched after the four required ones. */
+const UNIT_HEADER_ALIASES = ["unit", "units", "uom", "sold by", "measure", "size"];
+
 function normalizeHeaderCell(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-/** Returns the column indexes, or null when this is not a header row. */
-function headerMap(cells: string[]): number[] | null {
-  const map: number[] = [];
+/**
+ * Returns the column indexes, or null when this is not a header row.
+ * The unit column is optional; a four-column sheet has `unit: null`.
+ */
+function headerMap(cells: string[]): { required: number[]; unit: number | null } | null {
+  const required: number[] = [];
   const used = new Set<number>();
   for (const aliases of HEADER_ALIASES) {
     const index = cells.findIndex(
       (cell, position) => !used.has(position) && aliases.includes(normalizeHeaderCell(cell)),
     );
     if (index === -1) return null;
-    map.push(index);
+    required.push(index);
     used.add(index);
   }
-  return map;
+  // "Units" is a quantity heading in older sheets. The quantity pass above
+  // claims it first, so this only matches a genuinely separate Unit column.
+  const unit = cells.findIndex(
+    (cell, position) =>
+      !used.has(position) && UNIT_HEADER_ALIASES.includes(normalizeHeaderCell(cell)),
+  );
+  return { required, unit: unit === -1 ? null : unit };
 }
 
 interface DelimitedText {
@@ -187,7 +208,7 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
     return {
       rows: [],
       errors: [
-        `The CSV needs a header row with: ${BULK_COLUMNS.join(", ")}. Download the template to see the exact columns.`,
+        `The CSV needs a header row with: ${BULK_REQUIRED_COLUMNS.join(", ")}. The Unit column is optional. Download the template to see the exact columns.`,
       ],
     };
   }
@@ -202,15 +223,25 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
     );
   }
 
-  const indexes = map ?? [0, 1, 2, 3];
+  const indexes = map?.required ?? [0, 1, 2, 3];
+  // Without a header, a fifth cell is read as the optional unit.
+  const unitIndex = map ? map.unit : 4;
+  const minimumColumns = Math.max(...indexes) + 1;
+  const headerColumns = map ? first.length : 0;
+
   const rows: BulkRow[] = body.slice(0, BULK_MAX_ROWS).map((cells, position) => {
     const sourceRow = position + lineOffset;
     const cell = (column: number) => (cells[indexes[column] ?? -1] ?? "").trim();
+    const unitCell = unitIndex === null ? "" : (cells[unitIndex] ?? "").trim();
     const filled = cells.filter((entry) => entry.trim() !== "").length;
     let parseError: string | null = null;
 
-    if (filled > 0 && cells.length !== BULK_COLUMNS.length) {
-      parseError = `Row ${sourceRow} has ${cells.length} columns. It needs ${BULK_COLUMNS.length}: ${BULK_COLUMNS.join(", ")}.`;
+    if (filled > 0 && cells.length < minimumColumns) {
+      parseError = `Row ${sourceRow} has ${cells.length} columns. It needs ${BULK_REQUIRED_COLUMNS.length}: ${BULK_REQUIRED_COLUMNS.join(", ")}.`;
+    } else if (filled > 0 && map && cells.length > headerColumns) {
+      parseError = `Row ${sourceRow} has ${cells.length} columns but the header has ${headerColumns}.`;
+    } else if (filled > 0 && !map && cells.length > BULK_COLUMNS.length) {
+      parseError = `Row ${sourceRow} has ${cells.length} columns. It needs ${BULK_REQUIRED_COLUMNS.length}, or ${BULK_COLUMNS.length} with ${BULK_UNIT_COLUMN}: ${BULK_COLUMNS.join(", ")}.`;
     }
 
     return {
@@ -220,6 +251,7 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
       quantity: cell(1),
       buyingPrice: cell(2),
       sellingPrice: cell(3),
+      unit: unitCell,
       parseError,
     };
   });
@@ -235,6 +267,7 @@ export function blankBulkRow(sourceRow: number): BulkRow {
     quantity: "",
     buyingPrice: "",
     sellingPrice: "",
+    unit: "",
     parseError: null,
   };
 }
@@ -312,6 +345,13 @@ export function validateBulkRows(
     else if (selling === null) blocking.push("Selling price: must be a number.");
     else if (selling <= 0) blocking.push("Selling price: must be above zero.");
 
+    const unitText = row.unit.trim();
+    if (unitText && !normalizeUnit(unitText)) {
+      blocking.push(
+        `Unit: "${unitText}" is not a SAVO unit. Use one of ${STOCK_UNITS.join(", ")}.`,
+      );
+    }
+
     if (buying !== null && selling !== null && buying > selling) {
       warnings.push("Buying price: higher than the selling price. Check the two columns.");
     }
@@ -371,7 +411,7 @@ export function toBulkPayload(
       selling_price: parseAmount(row.sellingPrice),
       buying_price: parseAmount(row.buyingPrice),
       quantity: parseQuantity(row.quantity),
-      unit: null,
+      unit: normalizeUnit(row.unit) || null,
       category: null,
       barcode: null,
       mode: "create" as const,

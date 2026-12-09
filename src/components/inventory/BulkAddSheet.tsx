@@ -21,12 +21,20 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useProducts } from "@/hooks/useProducts";
 import { useStockImport } from "@/hooks/useStockImport";
 import {
   BULK_COLUMNS,
   BULK_MAX_ROWS,
+  BULK_REQUIRED_COLUMNS,
   blankBulkRow,
   bulkTemplateCsv,
   countBulkRows,
@@ -37,7 +45,7 @@ import {
   type BulkRow,
   type BulkRowIssues,
 } from "@/lib/bulk-products";
-import type { ImportSummary } from "@/lib/stock-import";
+import { STOCK_UNITS, normalizeUnit, type ImportSummary } from "@/lib/stock-import";
 import { cn } from "@/lib/utils";
 
 type Stage = "input" | "grid" | "done";
@@ -272,7 +280,7 @@ export function BulkAddSheet({
           <SheetDescription className="text-sm">
             {stage === "done"
               ? "These results come from the database, not from this screen."
-              : `Four columns: ${BULK_COLUMNS.join(", ")}. Quantity, buying price and selling price must be numbers.`}
+              : `Required: ${BULK_REQUIRED_COLUMNS.join(", ")}. Optional: Unit. Quantity and prices must be numbers.`}
           </SheetDescription>
         </SheetHeader>
 
@@ -303,7 +311,7 @@ export function BulkAddSheet({
                 onChange={(event) => setPasteText(event.target.value)}
                 rows={7}
                 spellCheck={false}
-                placeholder={`${BULK_COLUMNS.join("\t")}\nSugar 2kg\t24\t180\t210`}
+                placeholder={`${BULK_COLUMNS.join("\t")}\nSugar 2kg\t24\t180\t210\tpc\nMilk 500ml\t12\t50\t65\tltr`}
                 aria-label="Paste product rows"
                 className="min-h-32 font-mono text-xs"
               />
@@ -347,9 +355,10 @@ export function BulkAddSheet({
             </Button>
 
             <p className="text-xs leading-relaxed text-muted-foreground">
-              The file or paste needs a header row unless you paste bare rows. Products are added as
-              single units ({BULK_MAX_ROWS} rows at a time). Nothing is saved until you check the
-              rows and confirm.
+              The file or paste needs a header row unless you paste bare rows. A row without a Unit
+              is added as one piece (pc); with a Unit, it uses SAVO's own units such as kg, ltr or
+              pack. Four-column files still work. Add {BULK_MAX_ROWS} rows at a time. Nothing is
+              saved until you check the rows and confirm.
             </p>
           </div>
         ) : null}
@@ -497,7 +506,7 @@ export function BulkAddSheet({
                       </Button>
                     </div>
 
-                    <div className="mt-2 grid grid-cols-3 gap-2 pl-8">
+                    <div className="mt-2 grid grid-cols-2 gap-2 pl-8">
                       <Field label="Quantity">
                         <Input
                           value={row.quantity}
@@ -507,6 +516,23 @@ export function BulkAddSheet({
                           className="tnum h-10"
                           aria-label={`Quantity, row ${row.sourceRow}`}
                         />
+                      </Field>
+                      <Field label="Unit">
+                        <Select
+                          value={normalizeUnit(row.unit) || ""}
+                          onValueChange={(value) => patchRow(row.id, { unit: value })}
+                        >
+                          <SelectTrigger className="h-10" aria-label={`Unit, row ${row.sourceRow}`}>
+                            <SelectValue placeholder={row.unit || "pc"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {STOCK_UNITS.map((unit) => (
+                              <SelectItem key={unit} value={unit}>
+                                {unit}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </Field>
                       <Field label={`Buying (${currency})`}>
                         <Input
