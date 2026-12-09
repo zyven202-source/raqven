@@ -85,14 +85,19 @@ the migration when its version is already recorded, then verifies the table, the
 RPC and RLS directly before deploying.
 
 The smoke test always checks that an unauthenticated request is refused. It then
-signs in and sends a price list through the vision model only when
-`SAVO_SMOKE_EMAIL` and `SAVO_SMOKE_PASSWORD` (an account in a shop) are set; it
-writes no products and stores no photograph. Without those credentials the
-command says plainly that no photograph was read.
+signs in and sends a price list through the vision model. The sign-in needs no
+password: the script uses the first active shop owner, or `SAVO_SMOKE_EMAIL`
+when it is set, and mints a one-time sign-in link with the project's
+`service_role` key (read with `SUPABASE_ACCESS_TOKEN`, or taken from
+`SUPABASE_SERVICE_ROLE_KEY`). No email is sent. `SAVO_SMOKE_PASSWORD` still works
+if you prefer password sign-in. The test writes no products and stores no
+photograph. It only says that no photograph was read when no shop account exists
+to sign in as.
 
-The list is drawn by the script, which needs fonts on the machine running it. On
-a machine with no fonts the page renders blank, so the script checks the render
-first and reports a missing font instead of a backend failure. Point
+The list is drawn by the script, which needs a font with real glyphs on the
+machine running it. On a machine with no font the letters come out as empty
+boxes, so the script checks the drawing first and reports a missing font instead
+of a backend failure. Point
 `SAVO_SMOKE_IMAGE` at a photograph of a real written list to smoke-test with
 handwriting instead of the drawn one:
 
@@ -103,6 +108,8 @@ SAVO_SMOKE_IMAGE=/path/to/list.jpg bun run backend:smoke
 The inventory screen asks the function's `stock_import_status` action before it
 renders the AI import entry point, so a site deployed ahead of the backend shows
 no dead button — and the button appears on the next load after the command runs.
+The answer is reused for one minute, and a failed probe retries once after a
+second, so one dropped request cannot hide the button for long.
 
 ## Verification
 

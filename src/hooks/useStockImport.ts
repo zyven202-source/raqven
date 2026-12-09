@@ -18,17 +18,19 @@ import type { ImportRowPayload, ImportSummary } from "@/lib/stock-import";
 /**
  * Is the backend ready? The inventory entry point is hidden until it is.
  *
- * Cached briefly and never retried automatically: a failed probe means the
- * function is not deployed, and hammering it helps nobody. Regaining focus asks
- * again, so the button appears after a deploy without a full reload.
+ * A single network blip must not hide the button: the probe retries once, one
+ * second later. The answer is reused for a minute only, so a real "not yet"
+ * recovers quickly once the deploy lands. Regaining focus asks again, so the
+ * button appears after a deploy without a full reload.
  */
 export function useStockImportStatus(enabled: boolean) {
   return useQuery({
     queryKey: ["stock-import", "status"],
     queryFn: stockImportStatus,
     enabled,
-    staleTime: 5 * 60_000,
-    retry: false,
+    staleTime: 60_000,
+    retry: 1,
+    retryDelay: 1_000,
     refetchOnWindowFocus: true,
   });
 }

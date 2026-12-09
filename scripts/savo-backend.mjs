@@ -10,9 +10,11 @@
  *      is already recorded), then verifies the table, RPC and RLS exist.
  *   3. Deploys the `savo-ai` edge function.
  *   4. Smoke-tests the deployed function: unauthenticated requests must be
- *      refused, and — when SAVO_SMOKE_EMAIL / SAVO_SMOKE_PASSWORD are set — a
- *      signed-in call asks the function for its status, then sends a generated
- *      stock list through the vision model and checks real rows come back.
+ *      refused, then a signed-in call asks the function for its status and
+ *      sends a stock list through the vision model, checking real rows come
+ *      back. The sign-in needs no password: it picks the first active shop
+ *      owner (or SAVO_SMOKE_EMAIL) and mints a one-time link with the
+ *      service_role key. SAVO_SMOKE_PASSWORD still works if you prefer it.
  *
  * The smoke test writes no products and stores no photograph. It spends one
  * quota request and one small model call; nothing else.
@@ -21,8 +23,8 @@
  *   SUPABASE_ACCESS_TOKEN      required to migrate and deploy
  *   VITE_SUPABASE_URL          the project URL
  *   SUPABASE_PUBLISHABLE_KEY   or VITE_SUPABASE_PUBLISHABLE_KEY
- *   SAVO_SMOKE_EMAIL           optional, enables the signed-in smoke test
- *   SAVO_SMOKE_PASSWORD        optional, enables the signed-in smoke test
+ *   SAVO_SMOKE_EMAIL           optional; defaults to the first active shop owner
+ *   SAVO_SMOKE_PASSWORD        optional; without it a one-time link is minted
  *   SAVO_SMOKE_IMAGE           optional photograph of a real list; without it
  *                              the smoke test draws a printed one
  *
@@ -95,6 +97,48 @@ async function sql(query) {
     method: "POST",
     body: JSON.stringify({ query }),
   });
+}
+
+let cachedServiceRoleKey = "";
+
+/**
+ * The service_role key, used only to mint a one-time sign-in link so the smoke
+ * test needs no password. Read from the environment or the Management API. It
+ * stays in this process and is never printed.
+ */
+async function serviceRoleKey() {
+  if (cachedServiceRoleKey) return cachedServiceRoleKey;
+
+  const fromEnv = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
+  if (fromEnv) {
+    cachedServiceRoleKey = fromEnv;
+    return fromEnv;
+  }
+
+  if (!accessToken) {
+    fail(
+      "A password-less smoke sign-in needs SUPABASE_ACCESS_TOKEN (it reads the service_role key) or SAVO_SMOKE_PASSWORD in .env.local.",
+    );
+  }
+
+  let keys;
+  try {
+    keys = await management(`/v1/projects/${projectRef}/api-keys`);
+  } catch (error) {
+    fail(`Could not read the project API keys: ${error.message}`);
+  }
+
+  const key = Array.isArray(keys)
+    ? keys.find((entry) => entry?.name === "service_role" && entry?.api_key)?.api_key
+    : null;
+  if (!key) {
+    fail(
+      "The project has no service_role key to mint a smoke session with. Set SAVO_SMOKE_PASSWORD in .env.local instead.",
+    );
+  }
+
+  cachedServiceRoleKey = key;
+  return key;
 }
 
 async function callFunction(token, body) {
@@ -212,12 +256,38 @@ async function deploy() {
  *
  * A real photograph is the better test, so SAVO_SMOKE_IMAGE can point at one.
  * Otherwise a printed list is drawn here, which proves image input, JSON mode
- * and the validator work end to end. Drawing text needs fonts on the machine
- * running the script: without them librsvg renders a blank page and the model
- * correctly answers that there is nothing to read, so the render is checked for
- * ink first and a blank page is reported as a missing font, never as a
- * backend failure.
+ * and the validator work end to end. Drawing text needs a font with real
+ * glyphs on the machine running the script. Without one, librsvg draws empty
+ * boxes — tofu — which look like ink to a naive check and reach the model as
+ * nonsense. So a proportional width test runs first and a fontless machine is
+ * reported as such, never as a backend failure.
  */
+
+/** Width of one line of drawn text, in pixels, ink-trimmed. */
+async function drawnWidth(text) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="200">
+    <rect width="1200" height="200" fill="#ffffff"/>
+    <text x="20" y="140" font-family="DejaVu Sans, Arial, sans-serif" font-size="42" fill="#111">${text}</text>
+  </svg>`;
+  const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
+  const { info } = await sharp(jpeg)
+    .greyscale()
+    .trim({ threshold: 200 })
+    .toBuffer({ resolveWithObject: true });
+  return info.width;
+}
+
+/**
+ * Can this machine draw letters? With a real proportional font eight Ws are
+ * far wider than eight is. With no usable font every glyph is the same empty
+ * box, so both widths match and the page would mean nothing to the model.
+ */
+async function canDrawLetters() {
+  const wide = await drawnWidth("WWWWWWWW");
+  const narrow = await drawnWidth("iiiiiiii");
+  return narrow > 0 && wide / narrow >= 1.5;
+}
+
 async function smokeImage() {
   const photoPath = (process.env.SAVO_SMOKE_IMAGE ?? "").trim();
   if (photoPath) {
@@ -258,25 +328,115 @@ async function smokeImage() {
     <line x1="70" y1="196" x2="930" y2="196" stroke="#999" stroke-width="2"/>
   </svg>`;
 
-  const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
-
-  // Anything actually drawn? Without a font the band that should hold the first
-  // row stays pure white, and saying so here is more useful than the model
-  // correctly answering that there is nothing to read.
-  const ink = await sharp(jpeg)
-    .extract({ left: 80, top: 205, width: 800, height: 100 })
-    .greyscale()
-    .stats();
-  if (ink.channels[0].min > 200) {
+  if (!(await canDrawLetters())) {
     fail(
-      "The generated list came out blank because this machine has no fonts installed, so the model had nothing to read.\n" +
+      "This machine has no font with real glyphs, so the drawn list would be empty boxes and the model would have nothing to read.\n" +
         "    This is not a backend problem. Point SAVO_SMOKE_IMAGE at a photograph of a real list\n" +
         "    (SAVO_SMOKE_IMAGE=/path/to/list.jpg bun run backend:smoke), or install fontconfig with a font such as DejaVu Sans and run again.",
     );
   }
 
+  const jpeg = await sharp(Buffer.from(svg)).jpeg({ quality: 90 }).toBuffer();
+
   note("using a generated printed list (SAVO_SMOKE_IMAGE uses a real photograph)");
   return { mimeType: "image/jpeg", data: `data:image/jpeg;base64,${jpeg.toString("base64")}` };
+}
+
+/**
+ * Who the smoke test signs in as. SAVO_SMOKE_EMAIL wins; otherwise the first
+ * active shop owner is used, so the command works with no account set up.
+ */
+async function smokeEmail() {
+  const fromEnv = (process.env.SAVO_SMOKE_EMAIL ?? "").trim();
+  if (fromEnv) return fromEnv;
+
+  let rows;
+  try {
+    rows = await sql(`
+      select u.email
+      from auth.users u
+      join public.shop_members m on m.user_id = u.id
+      where m.status = 'active' and m.role = 'owner'
+      order by m.created_at
+      limit 1
+    `);
+  } catch {
+    return null;
+  }
+
+  const email = Array.isArray(rows) ? rows[0]?.email : null;
+  if (email) {
+    note(`no SAVO_SMOKE_EMAIL set — signing in as ${email} (no password needed)`);
+  }
+  return email ?? null;
+}
+
+/**
+ * A session for the smoke account. A password is optional: without one, the
+ * service_role key mints a one-time link and that link is exchanged for a
+ * token. No email is sent and no password is stored or printed.
+ */
+async function signIn(email) {
+  const password = (process.env.SAVO_SMOKE_PASSWORD ?? "").trim();
+  if (password) return await signInWithPassword(email, password);
+
+  const serviceKey = await serviceRoleKey();
+  const linkResponse = await fetch(`${projectUrl}/auth/v1/admin/generate_link`, {
+    method: "POST",
+    headers: {
+      apikey: serviceKey,
+      Authorization: `Bearer ${serviceKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ type: "magiclink", email }),
+  });
+
+  const linkText = await linkResponse.text();
+  if (!linkResponse.ok) {
+    fail(
+      `Could not mint a smoke sign-in link for ${email} (HTTP ${linkResponse.status}).\n    Check that the account exists, or set SAVO_SMOKE_EMAIL and SAVO_SMOKE_PASSWORD.`,
+    );
+  }
+
+  let link = null;
+  try {
+    link = JSON.parse(linkText);
+  } catch {
+    /* not JSON */
+  }
+  const tokenHash = link?.hashed_token ?? link?.properties?.hashed_token;
+  if (!tokenHash) fail("The sign-in link came back without a token to verify.");
+
+  const verifyResponse = await fetch(`${projectUrl}/auth/v1/verify`, {
+    method: "POST",
+    headers: { apikey: anonKey, "content-type": "application/json" },
+    body: JSON.stringify({ type: "magiclink", token_hash: tokenHash }),
+  });
+  if (!verifyResponse.ok) {
+    fail(`The one-time smoke sign-in was refused (HTTP ${verifyResponse.status}).`);
+  }
+  const session = await verifyResponse.json();
+  if (!session?.access_token) fail("The one-time smoke sign-in returned no access token.");
+
+  note(`signed in as ${email} with a one-time link (no password)`);
+  return session.access_token;
+}
+
+async function signInWithPassword(email, password) {
+  const authResponse = await fetch(`${projectUrl}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: anonKey, "content-type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!authResponse.ok) {
+    fail(
+      `Smoke sign-in failed (HTTP ${authResponse.status}). Check SAVO_SMOKE_EMAIL / SAVO_SMOKE_PASSWORD.`,
+    );
+  }
+  const session = await authResponse.json();
+  const token = session.access_token;
+  if (!token) fail("Smoke sign-in returned no access token.");
+  return token;
 }
 
 async function smoke() {
@@ -297,31 +457,17 @@ async function smoke() {
   }
   note(`unauthenticated request refused (HTTP ${unauthenticated.status})`);
 
-  const email = process.env.SAVO_SMOKE_EMAIL;
-  const password = process.env.SAVO_SMOKE_PASSWORD;
-
-  if (!email || !password) {
+  const email = await smokeEmail();
+  if (!email) {
     console.log(
-      "\n! Signed-in smoke test SKIPPED: set SAVO_SMOKE_EMAIL and SAVO_SMOKE_PASSWORD in .env.local\n" +
-        "  (an account that belongs to a shop), then run `bun run backend:smoke`.\n" +
-        "  Until then the deploy is confirmed only structurally — no photograph has been read.",
+      "\n! Signed-in smoke test SKIPPED: no active shop owner was found to sign in as.\n" +
+        "  Set SAVO_SMOKE_EMAIL (and SAVO_SMOKE_PASSWORD if you want password sign-in) in .env.local,\n" +
+        "  then run `bun run backend:smoke`. Until then no photograph has been read.",
     );
     return false;
   }
 
-  const authResponse = await fetch(`${projectUrl}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: anonKey, "content-type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  if (!authResponse.ok) {
-    fail(
-      `Smoke sign-in failed (HTTP ${authResponse.status}). Check SAVO_SMOKE_EMAIL / SAVO_SMOKE_PASSWORD.`,
-    );
-  }
-  const session = await authResponse.json();
-  const token = session.access_token;
-  if (!token) fail("Smoke sign-in returned no access token.");
+  const token = await signIn(email);
 
   const userResponse = await fetch(`${projectUrl}/auth/v1/user`, {
     headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
@@ -375,9 +521,7 @@ try {
   if (smokeOnly) {
     verified = await smoke();
     if (!verified) {
-      fail(
-        "Nothing was verified: --smoke-only needs SAVO_SMOKE_EMAIL and SAVO_SMOKE_PASSWORD in .env.local.",
-      );
+      fail("Nothing was verified: the signed-in smoke test did not run.");
     }
   } else {
     await checkProject();
@@ -394,7 +538,7 @@ try {
   } else {
     console.log(
       "\n! Backend deployed, but NOT verified end to end: no photograph has been read yet.\n" +
-        "  Set SAVO_SMOKE_EMAIL and SAVO_SMOKE_PASSWORD, then run `bun run backend:smoke`.",
+        "  Set SAVO_SMOKE_EMAIL to a shop account, then run `bun run backend:smoke`.",
     );
   }
 } catch (error) {
