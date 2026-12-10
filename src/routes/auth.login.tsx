@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Field, PasswordField } from "@/components/app/fields";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/useSession";
 import { useStorageAvailable } from "@/hooks/useStorageAvailable";
@@ -16,6 +17,7 @@ import {
   isNewGoogleAccount,
   signInWithEmail,
   signInWithGoogleIdToken,
+  signInWithGoogleRedirect,
 } from "@/services/auth.service";
 import {
   AuthDivider,
@@ -152,6 +154,24 @@ function LoginPage() {
     setGoogleError(GOOGLE_CANCELLED_MESSAGE);
   }
 
+  /**
+   * The same Supabase Google provider, without a popup. Offered only after a
+   * popup attempt failed or was blocked, so the normal path stays the quick one.
+   */
+  async function handleGoogleRedirect() {
+    setGoogleError(null);
+    setGoogleBusy(true);
+    try {
+      await signInWithGoogleRedirect(redirect);
+      // On success the browser is already leaving for Google.
+    } catch (error) {
+      setGoogleBusy(false);
+      const message = describeAuthFailure(error);
+      setGoogleError(message);
+      toast.error(message, { duration: 8000 });
+    }
+  }
+
   return (
     <>
       <AuthHeading title="Sign in" subtitle="Open your shop's till, stock and numbers." />
@@ -168,12 +188,27 @@ function LoginPage() {
           }}
         />
         {googleError ? (
-          <p
-            role="alert"
-            className="mt-3 rounded-lg border border-negative/30 bg-negative-soft/60 px-3.5 py-2.5 text-sm text-negative"
-          >
-            {googleError}
-          </p>
+          <div className="mt-3">
+            <p
+              role="alert"
+              className="rounded-lg border border-negative/30 bg-negative-soft/60 px-3.5 py-2.5 text-sm text-negative"
+            >
+              {googleError}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2 h-11 w-full"
+              disabled={googleBusy}
+              onClick={() => void handleGoogleRedirect()}
+            >
+              {googleBusy ? <Loader2 className="size-4 animate-spin" /> : null}
+              Use Google in this tab instead
+            </Button>
+            <p className="mt-1.5 text-center text-[11px] leading-relaxed text-muted-foreground">
+              Opens Google's account chooser in this tab. No new tab and no popup.
+            </p>
+          </div>
         ) : null}
       </div>
 

@@ -786,7 +786,6 @@ bun scripts/verify-glass.mjs            # the glass system's shape, statically
 bun scripts/verify-glass-ui.mjs         # the glass in a browser, and its contrast
 bun scripts/verify-contrast.mjs         # WCAG AA on rendered pixels, every screen
 bun scripts/verify-brand-assets.mjs     # icon sizes, ICO frames, safe zone, palette
-bun scripts/verify-stock-import.mjs     # AI import review rules, duplicates, payloads
 bun scripts/verify-csv.mjs              # the CSV writer, read back through a real parser
 bun scripts/verify-seo.mjs              # title, description, Open Graph, JSON-LD, alt text
 bun scripts/cleanup-test-shops.mjs      # remove the shops those runs created (--delete)

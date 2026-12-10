@@ -5,8 +5,6 @@
  *   chat          authenticated conversation with read-only, shop-scoped tools
  *   studio        advertising copy generation (JSON), no shop data needed
  *   sentiment     labels this shop's own published feedback
- *   stock_import  reads a photographed handwritten stock list with a vision model
- *   stock_import_status  deploy probe: is the import migrated and vision-ready?
  *   status        platform-admin health and usage report (never returns secrets)
  *
  * Security model:
@@ -29,7 +27,6 @@ import {
 import { errorResponse, fail, HttpError, json, readJson, corsPreflight } from "./http.ts";
 import { knowledgeBlock, type KnowledgeEntry } from "./knowledge.ts";
 import { FOLLOWUP_SYSTEM, studioBrief, STUDIO_SYSTEM, systemPrompt } from "./prompts.ts";
-import { handleStockImport, resolveVisionModel } from "./stock-import.ts";
 import {
   executeTool,
   periodRange,
@@ -53,7 +50,6 @@ interface ChatBody {
   reviewId?: unknown;
   messages?: unknown;
   studio?: unknown;
-  image?: unknown;
 }
 
 function env(name: string, fallback = ""): string {
@@ -762,59 +758,6 @@ async function handleSentiment(input: {
 }
 
 // ---------------------------------------------------------------------------
-// stock_import_status — what the inventory screen asks before showing the
-// entry point. Cheap on purpose: it never reads a photograph, never spends
-// quota, and never writes. It answers the two questions that actually decide
-// whether an import can work: is the migration applied, and can a vision model
-// be chosen right now? An older deployment answers "Unknown action", which the
-// browser treats as not ready and hides the button.
-// ---------------------------------------------------------------------------
-
-async function handleStockImportStatus(admin: SupabaseClient): Promise<Response> {
-  const config = groqConfig();
-
-  // The batch ledger only exists after the migration. A head request triggers
-  // no rows, but a missing table is still an error PostgREST reports.
-  const { error: databaseError } = await admin.from("stock_import_batches").select("id").limit(1);
-
-  if (databaseError) {
-    return json({
-      ready: false,
-      database: false,
-      provider: config.apiKey.length > 0,
-      model: null,
-      reason: "The stock-import migration has not been applied to this database yet.",
-    });
-  }
-
-  if (!config.apiKey) {
-    return json({
-      ready: false,
-      database: true,
-      provider: false,
-      model: null,
-      reason: "GROQ_API_KEY is not set on this deployment.",
-    });
-  }
-
-  try {
-    const model = await resolveVisionModel(config.apiKey, config.model);
-    return json({ ready: true, database: true, provider: true, model, reason: null });
-  } catch (error) {
-    return json({
-      ready: false,
-      database: true,
-      provider: true,
-      model: null,
-      reason:
-        error instanceof HttpError
-          ? error.message
-          : "No image-capable Groq model could be confirmed.",
-    });
-  }
-}
-
-// ---------------------------------------------------------------------------
 // status (platform admin only)
 // ---------------------------------------------------------------------------
 
@@ -886,9 +829,7 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return fail("bad_request", "Use POST.", 405);
 
   try {
-    // A compressed phone photograph is the largest body this endpoint accepts;
-    // the stock-import action re-checks the data URL before it is used.
-    const body = (await readJson(req, 6_000_000)) as ChatBody;
+    const body = (await readJson(req, 1_000_000)) as ChatBody;
     const action = typeof body.action === "string" ? body.action : "chat";
 
     const header = req.headers.get("Authorization") ?? "";
@@ -899,10 +840,6 @@ Deno.serve(async (req: Request) => {
 
     const clients = serverClients(accessToken);
     const user = await authenticate(clients.admin, accessToken);
-
-    if (action === "stock_import_status") {
-      return await handleStockImportStatus(clients.admin);
-    }
 
     if (action === "status") {
       return await handleStatus({
@@ -933,41 +870,6 @@ Deno.serve(async (req: Request) => {
         admin: clients.admin,
         user: clients.user,
         userId: user.id,
-      });
-    }
-
-    if (action === "stock_import") {
-      // The shop is resolved from this user's membership, never from the body.
-      const shop = await resolveShop(clients.user, user.id, body["shopId"]);
-      if (!shop.shopId) {
-        return fail("bad_request", "Choose a shop before importing stock.", 400);
-      }
-
-      const gate = await consumeQuota(clients.admin, user.id, {
-        requests: 1,
-        inputTokens: 0,
-        outputTokens: 0,
-      });
-      if (!gate.allowed) {
-        return fail(
-          "rate_limited",
-          `You have used SAVO AI ${gate.requests} times today (limit ${gate.request_limit}). It resets tomorrow.`,
-          429,
-        );
-      }
-
-      return await handleStockImport({
-        image: body["image"],
-        shopId: shop.shopId,
-        shopName: shop.shopName,
-        currency: shop.currency,
-        consumeTokens: async (usage) => {
-          await consumeQuota(clients.admin, user.id, {
-            requests: 0,
-            inputTokens: usage.input,
-            outputTokens: usage.output,
-          });
-        },
       });
     }
 

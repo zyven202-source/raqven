@@ -128,6 +128,32 @@ export async function signInWithGoogleIdToken(params: {
 }
 
 /**
+ * Google sign-in in this tab, for when Google's popup cannot open.
+ *
+ * This is the same Supabase provider and the same user pool as the popup
+ * flow — only the transport changes. The browser leaves SAVO, shows Google's
+ * account chooser, and comes back to `/auth/callback`, which already confirms
+ * the session. `prompt=select_account` is sent so a shared shop phone always
+ * asks which account to use instead of reusing the last one. Nothing is opened
+ * in a new tab, and no token is stored here.
+ */
+export async function signInWithGoogleRedirect(next?: string): Promise<void> {
+  const params = new URLSearchParams();
+  if (next && next.startsWith("/") && !next.startsWith("//")) params.set("next", next);
+  const query = params.toString();
+  const redirectTo = `${window.location.origin}/auth/callback${query ? `?${query}` : ""}`;
+
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+  if (error) throw error;
+}
+
+/**
  * Whether the Google sign-in it was given just created the account.
  *
  * A first token grant stamps `created_at` and `last_sign_in_at` together; an

@@ -1,8 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  BookOpen,
+  Check,
   CheckCircle2,
   ClipboardPaste,
+  Copy,
   Download,
   FileSpreadsheet,
   FileUp,
@@ -29,9 +32,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useProducts } from "@/hooks/useProducts";
-import { useStockImport } from "@/hooks/useStockImport";
+import { useCategories, useProducts } from "@/hooks/useProducts";
+import { useBulkImport } from "@/hooks/useBulkImport";
 import {
+  BULK_CHATGPT_PROMPT,
   BULK_COLUMNS,
   BULK_MAX_ROWS,
   BULK_REQUIRED_COLUMNS,
@@ -109,7 +113,8 @@ export function BulkAddSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const productsQuery = useProducts({ shopId, limit: 200 });
-  const { importRows } = useStockImport(shopId);
+  const categoriesQuery = useCategories(shopId);
+  const { importRows } = useBulkImport(shopId);
 
   const [stage, setStage] = useState<Stage>("input");
   const [rows, setRows] = useState<BulkRow[]>([]);
@@ -120,6 +125,7 @@ export function BulkAddSheet({
   const [notes, setNotes] = useState<string[]>([]);
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [pending, setPending] = useState(false);
+  const [promptCopied, setPromptCopied] = useState(false);
 
   const fileRef = useRef<HTMLInputElement>(null);
   const batchIdRef = useRef<string | null>(null);
@@ -130,9 +136,16 @@ export function BulkAddSheet({
     [productsQuery.data],
   );
 
+  // Only the shop's own categories are offered, so an imported row never
+  // invents a new category from a spelling in a photo-to-text reply.
+  const categoryNames = useMemo(
+    () => (categoriesQuery.data ?? []).map((category) => category.name),
+    [categoriesQuery.data],
+  );
+
   const issues = useMemo<Record<string, BulkRowIssues>>(
-    () => validateBulkRows(rows, existing),
-    [rows, existing],
+    () => validateBulkRows(rows, existing, categoryNames),
+    [rows, existing, categoryNames],
   );
   const counts = useMemo(() => countBulkRows(rows, issues), [rows, issues]);
 
@@ -194,6 +207,18 @@ export function BulkAddSheet({
     }
     const text = await file.text();
     loadText(text, { requireHeader: true });
+  }
+
+  async function copyChatGptPrompt() {
+    try {
+      await navigator.clipboard.writeText(BULK_CHATGPT_PROMPT);
+      setPromptCopied(true);
+      window.setTimeout(() => setPromptCopied(false), 2500);
+    } catch {
+      setMessage(
+        "The browser would not copy the prompt. Select the guide text and copy it by hand.",
+      );
+    }
   }
 
   function downloadTemplate() {
@@ -280,7 +305,7 @@ export function BulkAddSheet({
           <SheetDescription className="text-sm">
             {stage === "done"
               ? "These results come from the database, not from this screen."
-              : `Required: ${BULK_REQUIRED_COLUMNS.join(", ")}. Optional: Unit. Quantity and prices must be numbers.`}
+              : `Required: ${BULK_REQUIRED_COLUMNS.join(", ")}. Optional: Unit and Category. Quantity and prices must be numbers.`}
           </SheetDescription>
         </SheetHeader>
 
@@ -311,7 +336,7 @@ export function BulkAddSheet({
                 onChange={(event) => setPasteText(event.target.value)}
                 rows={7}
                 spellCheck={false}
-                placeholder={`${BULK_COLUMNS.join("\t")}\nSugar 2kg\t24\t180\t210\tpc\nMilk 500ml\t12\t50\t65\tltr`}
+                placeholder={`${BULK_COLUMNS.join("\t")}\nSugar 2kg\t24\t180\t210\tpc\tGroceries\nMilk 500ml\t12\t50\t65\tltr\tDrinks`}
                 aria-label="Paste product rows"
                 className="min-h-32 font-mono text-xs"
               />
@@ -354,11 +379,40 @@ export function BulkAddSheet({
               <Download className="size-4" /> Download the CSV template
             </Button>
 
+            <details className="rounded-xl border border-border bg-card px-3.5 py-3">
+              <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-ink">
+                <BookOpen className="size-4 shrink-0" aria-hidden /> From paper photo to SAVO rows
+              </summary>
+              <ol className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
+                <li>
+                  1. Photograph the handwritten stock list with your phone. Good light, flat page.
+                </li>
+                <li>2. Open ChatGPT and attach the photo. Give it the prompt below and send it.</li>
+                <li>
+                  3. Copy the answer and paste it in the box above. Do not save it as a picture.
+                </li>
+                <li>4. Check the rows SAVO reads, then confirm. Nothing is saved before that.</li>
+              </ol>
+              <Button
+                variant="outline"
+                className="mt-3 h-10 w-full"
+                onClick={() => void copyChatGptPrompt()}
+              >
+                {promptCopied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {promptCopied ? "Prompt copied" : "Copy ChatGPT prompt"}
+              </Button>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                The prompt asks ChatGPT for tab-separated rows. Handwriting is often misread, so
+                check every name and price before you confirm.
+              </p>
+            </details>
+
             <p className="text-xs leading-relaxed text-muted-foreground">
               The file or paste needs a header row unless you paste bare rows. A row without a Unit
               is added as one piece (pc); with a Unit, it uses SAVO's own units such as kg, ltr or
-              pack. Four-column files still work. Add {BULK_MAX_ROWS} rows at a time. Nothing is
-              saved until you check the rows and confirm.
+              pack. Category must be one of your shop's existing categories. Four-column files still
+              work. Add {BULK_MAX_ROWS} rows at a time. Nothing is saved until you check the rows
+              and confirm.
             </p>
           </div>
         ) : null}
@@ -473,6 +527,12 @@ export function BulkAddSheet({
                   warnings: [],
                   duplicate: false,
                 };
+                // The parsed name may differ only by case from the shop's own
+                // spelling; the select always shows the shop's version.
+                const rowCategory =
+                  categoryNames.find(
+                    (name) => name.toLowerCase() === row.category.trim().toLowerCase(),
+                  ) ?? "";
                 return (
                   <li
                     key={row.id}
@@ -533,6 +593,41 @@ export function BulkAddSheet({
                             ))}
                           </SelectContent>
                         </Select>
+                      </Field>
+                      <Field label="Category">
+                        <Select
+                          value={
+                            rowCategory || (row.category.trim() ? row.category.trim() : "none")
+                          }
+                          onValueChange={(value) =>
+                            patchRow(row.id, { category: value === "none" ? "" : value })
+                          }
+                        >
+                          <SelectTrigger
+                            className="h-10"
+                            aria-label={`Category, row ${row.sourceRow}`}
+                          >
+                            <SelectValue placeholder={row.category || "No category"} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">No category</SelectItem>
+                            {row.category && !rowCategory ? (
+                              <SelectItem value={row.category}>
+                                {row.category} — not in your shop
+                              </SelectItem>
+                            ) : null}
+                            {categoryNames.map((name) => (
+                              <SelectItem key={name} value={name}>
+                                {name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {categoryNames.length === 0 ? (
+                          <span className="mt-1 block text-[10px] font-normal">
+                            No categories yet. Add one on a product first.
+                          </span>
+                        ) : null}
                       </Field>
                       <Field label={`Buying (${currency})`}>
                         <Input

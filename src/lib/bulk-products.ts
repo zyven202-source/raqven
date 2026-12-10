@@ -3,8 +3,9 @@
  *
  * A shopkeeper's real bulk list lives in a spreadsheet, so this module reads
  * tab-separated paste and CSV into the columns SAVO already stores: name,
- * quantity, buying price and selling price, plus an optional unit. A sheet
- * written before the unit column existed still reads as single units.
+ * quantity, buying price and selling price, plus an optional unit and an
+ * optional category. A sheet written before those columns existed still reads
+ * as single units with no category.
  *
  * The parser and the rules are pure and deliberately conservative: a row that
  * cannot be read is a row in error, never a row that is quietly dropped. The
@@ -20,8 +21,11 @@ export const BULK_REQUIRED_COLUMNS = ["Product Name", "Quantity", "Buying Price"
 /** Optional fifth column: a sheet without it still imports as single units. */
 export const BULK_UNIT_COLUMN = "Unit";
 
-/** The template's columns, in order. The last one is optional. */
-export const BULK_COLUMNS = [...BULK_REQUIRED_COLUMNS, BULK_UNIT_COLUMN];
+/** Optional sixth column: one of the shop's existing categories. */
+export const BULK_CATEGORY_COLUMN = "Category";
+
+/** The template's columns, in order. The last two are optional. */
+export const BULK_COLUMNS = [...BULK_REQUIRED_COLUMNS, BULK_UNIT_COLUMN, BULK_CATEGORY_COLUMN];
 
 /** The database function refuses more than 100 rows in one call. */
 export const BULK_MAX_ROWS = 100;
@@ -39,6 +43,8 @@ export interface BulkRow {
   sellingPrice: string;
   /** Optional. Empty means the default unit `pc`. */
   unit: string;
+  /** Optional. Must match a category the shop already has. */
+  category: string;
   /** A column-count or quoting problem found while reading the text. */
   parseError: string | null;
 }
@@ -66,6 +72,28 @@ export function bulkTemplateCsv(): string {
   return `${BULK_COLUMNS.join(",")}\n`;
 }
 
+/**
+ * The text the "Copy ChatGPT prompt" button puts on the clipboard.
+ *
+ * It asks for the exact shape this screen parses — tab-separated, one product
+ * per line, numbers only, and blank cells where the photo did not say. The
+ * column names and their order are the same ones the parser accepts, so the
+ * answer can be pasted straight back without editing.
+ */
+export const BULK_CHATGPT_PROMPT = `Read the attached photo of my handwritten shop stock list.
+
+Return only rows I can paste into a spreadsheet — no introduction, no notes, no markdown table, no code block. Use one product per line and separate the cells with a TAB character. Use exactly these six columns in this order and include this header line first:
+Product Name\tQuantity\tBuying Price\tSelling Price\tUnit\tCategory
+
+Rules:
+- Product Name: the item as written. Keep the size in the name, for example "Sugar 2kg".
+- Quantity: a number only, no words.
+- Buying Price and Selling Price: numbers only, no currency symbol and no commas.
+- Unit: one of pc, kg, g, ltr, ml, pack, crate, dozen, metre, bag, box, bottle, sachet, tin, bundle, roll, pair, set, tray, carton. Use pc when the list does not say.
+- Category: leave blank. I will pick one of my own categories in SAVO.
+- If a value is unreadable, leave that cell blank. Do not guess.
+- Do not add products that are not in the photo.`;
+
 /** Header names a real sheet may use instead of the template's exact words. */
 const HEADER_ALIASES: string[][] = [
   ["product name", "product", "name", "item", "item name", "description"],
@@ -77,15 +105,31 @@ const HEADER_ALIASES: string[][] = [
 /** The optional unit column, matched after the four required ones. */
 const UNIT_HEADER_ALIASES = ["unit", "units", "uom", "sold by", "measure", "size"];
 
+/** The optional category column, matched after the unit column. */
+const CATEGORY_HEADER_ALIASES = [
+  "category",
+  "categories",
+  "category name",
+  "type",
+  "department",
+  "group",
+  "section",
+];
+
 function normalizeHeaderCell(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 /**
  * Returns the column indexes, or null when this is not a header row.
- * The unit column is optional; a four-column sheet has `unit: null`.
+ * The unit and category columns are optional; a four-column sheet has both
+ * as `null`.
  */
-function headerMap(cells: string[]): { required: number[]; unit: number | null } | null {
+function headerMap(cells: string[]): {
+  required: number[];
+  unit: number | null;
+  category: number | null;
+} | null {
   const required: number[] = [];
   const used = new Set<number>();
   for (const aliases of HEADER_ALIASES) {
@@ -102,7 +146,16 @@ function headerMap(cells: string[]): { required: number[]; unit: number | null }
     (cell, position) =>
       !used.has(position) && UNIT_HEADER_ALIASES.includes(normalizeHeaderCell(cell)),
   );
-  return { required, unit: unit === -1 ? null : unit };
+  if (unit !== -1) used.add(unit);
+  const category = cells.findIndex(
+    (cell, position) =>
+      !used.has(position) && CATEGORY_HEADER_ALIASES.includes(normalizeHeaderCell(cell)),
+  );
+  return {
+    required,
+    unit: unit === -1 ? null : unit,
+    category: category === -1 ? null : category,
+  };
 }
 
 interface DelimitedText {
@@ -208,7 +261,7 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
     return {
       rows: [],
       errors: [
-        `The CSV needs a header row with: ${BULK_REQUIRED_COLUMNS.join(", ")}. The Unit column is optional. Download the template to see the exact columns.`,
+        `The CSV needs a header row with: ${BULK_REQUIRED_COLUMNS.join(", ")}. The Unit and Category columns are optional. Download the template to see the exact columns.`,
       ],
     };
   }
@@ -224,8 +277,10 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
   }
 
   const indexes = map?.required ?? [0, 1, 2, 3];
-  // Without a header, a fifth cell is read as the optional unit.
+  // Without a header, the fifth cell is the optional unit and the sixth the
+  // optional category.
   const unitIndex = map ? map.unit : 4;
+  const categoryIndex = map ? map.category : 5;
   const minimumColumns = Math.max(...indexes) + 1;
   const headerColumns = map ? first.length : 0;
 
@@ -233,6 +288,7 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
     const sourceRow = position + lineOffset;
     const cell = (column: number) => (cells[indexes[column] ?? -1] ?? "").trim();
     const unitCell = unitIndex === null ? "" : (cells[unitIndex] ?? "").trim();
+    const categoryCell = categoryIndex === null ? "" : (cells[categoryIndex] ?? "").trim();
     const filled = cells.filter((entry) => entry.trim() !== "").length;
     let parseError: string | null = null;
 
@@ -252,6 +308,7 @@ export function parseBulkText(text: string, options: BulkParseOptions = {}): Bul
       buyingPrice: cell(2),
       sellingPrice: cell(3),
       unit: unitCell,
+      category: categoryCell.replace(/\s+/g, " "),
       parseError,
     };
   });
@@ -268,6 +325,7 @@ export function blankBulkRow(sourceRow: number): BulkRow {
     buyingPrice: "",
     sellingPrice: "",
     unit: "",
+    category: "",
     parseError: null,
   };
 }
@@ -314,9 +372,14 @@ export interface BulkExistingProduct {
 export function validateBulkRows(
   rows: BulkRow[],
   existing: BulkExistingProduct[],
+  /** The shop's category names. A row may only use one of these. */
+  categories: string[] = [],
 ): Record<string, BulkRowIssues> {
   const issues: Record<string, BulkRowIssues> = {};
   const existingNames = new Map(existing.map((product) => [normalizedName(product.name), product]));
+  const categoryNames = new Map(
+    categories.map((name) => [normalizedName(name), name.trim()] as const),
+  );
   const seen = new Map<string, BulkRow>();
 
   for (const row of rows) {
@@ -349,6 +412,15 @@ export function validateBulkRows(
     if (unitText && !normalizeUnit(unitText)) {
       blocking.push(
         `Unit: "${unitText}" is not a SAVO unit. Use one of ${STOCK_UNITS.join(", ")}.`,
+      );
+    }
+
+    const categoryText = row.category.trim();
+    if (categoryText && !categoryNames.has(normalizedName(categoryText))) {
+      blocking.push(
+        categoryNames.size === 0
+          ? `Category: this shop has no categories yet. Remove "${categoryText}", or add the category on a product first.`
+          : `Category: "${categoryText}" is not one of your categories. Use ${categories.join(", ")}, or leave it blank.`,
       );
     }
 
@@ -412,7 +484,7 @@ export function toBulkPayload(
       buying_price: parseAmount(row.buyingPrice),
       quantity: parseQuantity(row.quantity),
       unit: normalizeUnit(row.unit) || null,
-      category: null,
+      category: row.category.trim() || null,
       barcode: null,
       mode: "create" as const,
       product_id: null,

@@ -10,7 +10,6 @@ import {
   ScanLine,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
@@ -26,7 +25,6 @@ import {
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
 import { ProductFormDialog } from "@/components/app/ProductFormDialog";
 import { StockMoveSheet, type StockMoveMode } from "@/components/app/StockMoveSheet";
-import { StockImportSheet } from "@/components/inventory/StockImportSheet";
 import { BulkAddSheet } from "@/components/inventory/BulkAddSheet";
 import { StorageImage } from "@/components/app/StorageImage";
 import { BarcodeScannerSheet } from "@/components/pos/BarcodeScannerSheet";
@@ -60,7 +58,6 @@ import {
   useProducts,
   useUpdateProduct,
 } from "@/hooks/useProducts";
-import { useStockImportStatus } from "@/hooks/useStockImport";
 import { formatMoney } from "@/lib/format";
 import { PhotoBanner } from "@/components/app/PhotoBanner";
 import { PHOTOGRAPHY } from "@/lib/photography";
@@ -108,7 +105,6 @@ function InventoryPage() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [newBarcode, setNewBarcode] = useState<string | null>(null);
-  const [importOpen, setImportOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
 
   const debouncedSearch = useDebouncedValue(search, 250);
@@ -123,11 +119,6 @@ function InventoryPage() {
   const categories = useCategories(shopId);
   const updateProduct = useUpdateProduct(shopId);
   const deleteProduct = useDeleteProduct(shopId);
-  // The AI import entry point is only real when the backend that reads the
-  // photograph is deployed. Until then there is nothing to tap, and no dead
-  // button sitting in a shopkeeper's inventory screen.
-  const importStatus = useStockImportStatus(Boolean(shopId));
-  const importReady = importStatus.data?.ready === true;
 
   const products = productsQuery.data ?? [];
   const filtered = Boolean(debouncedSearch || categoryId || lowStockOnly || includeArchived);
@@ -185,11 +176,6 @@ function InventoryPage() {
             <Button variant="outline" className="h-10" onClick={() => setBulkOpen(true)}>
               <FileSpreadsheet className="size-4" /> Bulk add
             </Button>
-            {importReady ? (
-              <Button variant="outline" className="h-10" onClick={() => setImportOpen(true)}>
-                <Sparkles className="size-4" /> AI import
-              </Button>
-            ) : null}
             <Button
               className="h-10"
               onClick={() => {
@@ -530,15 +516,6 @@ function InventoryPage() {
         open={bulkOpen}
         onOpenChange={setBulkOpen}
       />
-
-      {importReady ? (
-        <StockImportSheet
-          shopId={shopId}
-          currency={currency}
-          open={importOpen}
-          onOpenChange={setImportOpen}
-        />
-      ) : null}
 
       <StockMoveSheet
         shopId={shopId}
